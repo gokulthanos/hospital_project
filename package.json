@@ -1,0 +1,30 @@
+{
+  "name": "ordinens-tech-hospital-platform",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:hospital": "vite --config vite.hospital.config.js",
+    "dev:patient": "vite --config vite.patient.config.js",
+    "build": "vite build",
+    "build:hospital": "vite build --config vite.hospital.config.js",
+    "build:patient": "vite build --config vite.patient.config.js",
+    "preview": "vite preview",
+    "preview:hospital": "vite preview --config vite.hospital.config.js",
+    "preview:patient": "vite preview --config vite.patient.config.js"
+  },
+  "dependencies": {
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.8",
+    "tailwindcss": "^3.4.16",
+    "vite": "^6.0.1"
+  }
+}

@@ -1,0 +1,1075 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  INITIAL_DOCTORS,
+  INITIAL_QUEUE,
+  INITIAL_INVENTORY,
+  INITIAL_PRESCRIPTIONS,
+  INITIAL_LAB_ORDERS,
+  INITIAL_APPOINTMENTS,
+  STAFF_DIRECTORY,
+  INITIAL_STAFF_ACCOUNTS,
+  DIAGNOSTIC_TEST_OPTIONS,
+  INITIAL_CLINICS,
+  INITIAL_PATIENT_PROFILE,
+} from './seedData';
+import { clinicApi } from './clinicApi';
+
+const ClinicContext = createContext(null);
+
+function formatNow() {
+  return new Date()
+    .toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+    .toUpperCase();
+}
+
+function formatToken(prefix, seq) {
+  if (prefix === '#') return `#${seq}`;
+  return `${prefix}-${String(seq).padStart(2, '0')}`;
+}
+
+function getInitialData() {
+  const saved = clinicApi.loadState();
+  if (saved && Array.isArray(saved.doctors) && Array.isArray(saved.queue)) {
+    return {
+      ...saved,
+      staffAccounts:
+        Array.isArray(saved.staffAccounts) && saved.staffAccounts.length > 0
+          ? saved.staffAccounts
+          : INITIAL_STAFF_ACCOUNTS,
+      clinics: saved.clinics || INITIAL_CLINICS,
+      patientProfile: saved.patientProfile || INITIAL_PATIENT_PROFILE,
+      activePatientToken: saved.activePatientToken !== undefined ? saved.activePatientToken : '#14',
+      patientClinicId: saved.patientClinicId || 'cauvery-clinic',
+      patientMilestoneStep: saved.patientMilestoneStep ?? 0,
+    };
+  }
+  return {
+    doctors: INITIAL_DOCTORS,
+    queue: INITIAL_QUEUE,
+    inventory: INITIAL_INVENTORY,
+    prescriptions: INITIAL_PRESCRIPTIONS,
+    labOrders: INITIAL_LAB_ORDERS,
+    appointments: INITIAL_APPOINTMENTS,
+    staff: STAFF_DIRECTORY,
+    staffAccounts: INITIAL_STAFF_ACCOUNTS,
+    clinics: INITIAL_CLINICS,
+    patientProfile: INITIAL_PATIENT_PROFILE,
+    activePatientToken: '#14',
+    patientClinicId: 'cauvery-clinic',
+    patientMilestoneStep: 0,
+    alerts: [
+      { id: 'al-1', type: 'warning', message: 'Dr. Karthik Subramanian running ~12m delayed (Cabin 103)', time: '09:30 AM' },
+      { id: 'al-2', type: 'danger', message: 'Low Stock: Amoxicillin 500mg + Clav (18 left)', time: '09:22 AM' },
+      { id: 'al-3', type: 'danger', message: 'Low Stock: Cough Syrup (Benadryl DR) (14 left)', time: '09:15 AM' },
+    ],
+  };
+}
+
+export function ClinicProvider({ children }) {
+  const [data, setData] = useState(getInitialData);
+  const [authUser, setAuthUser] = useState(() => clinicApi.loadSession());
+  const [toast, setToast] = useState(null);
+
+  // Persist domain state to localStorage on every update
+  useEffect(() => {
+    clinicApi.saveState(data);
+  }, [data]);
+
+  // Persist auth session
+  useEffect(() => {
+    clinicApi.saveSession(authUser);
+  }, [authUser]);
+
+  // Cross-tab real-time sync (updates /hall-display and other open role tabs instantly!)
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === clinicApi.getStorageKey() && e.newValue) {
+        try {
+          setData(JSON.parse(e.newValue));
+        } catch {
+          // ignore malformed storage update
+        }
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const showToast = (message, tone = 'success') => {
+    const id = Date.now() + Math.random();
+    setToast({ message, tone, id });
+    setTimeout(() => {
+      setToast((prev) => (prev && prev.id === id ? null : prev));
+    }, 3500);
+  };
+
+  // --- Auth Actions ---
+  const login = (user) => {
+    setAuthUser(user);
+    setData((prev) => ({
+      ...prev,
+      staffAccounts: (prev.staffAccounts || []).map((acc) =>
+        acc.email.toLowerCase() === (user.email || '').toLowerCase()
+          ? { ...acc, lastLogin: `21 Dec 2026, ${formatNow()}` }
+          : acc
+      ),
+    }));
+    showToast(`Signed in as ${user.name} (${user.title})`);
+  };
+
+  const logout = () => {
+    setAuthUser(null);
+    showToast('Signed out cleanly');
+  };
+
+  // --- Shared Real-Time Queue & ETA Helpers ---
+  // Returns ordered active tokens for a doctor with live computed ETA range & NOW/NEXT badge
+  const getDoctorQueueWithEta = (doctorId) => {
+    const doc = data.doctors.find((d) => d.id === doctorId);
+    const avg = doc?.avgConsultMins || 8;
+    const isPaused = doc?.status === 'Paused';
+
+    const active = data.queue.filter(
+      (p) => p.doctorId === doctorId && (p.status === 'consulting' || p.status === 'waiting')
+    );
+
+    const consulting = active.find((p) => p.status === 'consulting');
+    const orderedWaiting = active.filter((p) => p.id !== consulting?.id);
+    const ordered = consulting ? [consulting, ...orderedWaiting] : orderedWaiting;
+
+    return ordered.map((item, idx) => {
+      const badge = idx === 0 ? 'NOW' : idx === 1 ? 'NEXT' : null;
+      if (idx === 0) {
+        return { ...item, badge, position: 0, etaMins: 0, etaRange: isPaused ? 'Paused' : 'In Cabin' };
+      }
+      const baseEta = idx * avg;
+      const low = Math.max(2, baseEta - Math.max(2, Math.round(avg * 0.25)));
+      const high = baseEta + Math.max(3, Math.round(avg * 0.35));
+      return {
+        ...item,
+        badge,
+        position: idx,
+        etaMins: baseEta,
+        etaRange: isPaused ? 'Paused' : `${low}–${high} mins`,
+      };
+    });
+  };
+
+  // Add Walk-In or Emergency patient (sequential per doctor)
+  const addToken = ({
+    name,
+    age,
+    gender = 'Male',
+    phone,
+    language = 'English',
+    doctorId = 'doc-1',
+    reason = 'OP Consultation',
+    isWalkIn = true,
+    isEmergency = false,
+  }) => {
+    const doc = data.doctors.find((d) => d.id === doctorId) || data.doctors[0];
+    const seq = doc.nextSeq;
+    const token = isEmergency ? `EMG-${seq}` : formatToken(doc.tokenPrefix, seq);
+
+    const newEntry = {
+      id: `tok-${Date.now()}-${seq}`,
+      token,
+      seq,
+      name: name.trim(),
+      age: Number(age) || 30,
+      gender,
+      phone: phone.trim() || '+91 98422 00000',
+      language,
+      doctorId: doc.id,
+      doctorName: doc.name,
+      reason: reason.trim() || 'OP Consultation',
+      history: isEmergency
+        ? 'Priority emergency triage entry.'
+        : isWalkIn
+        ? 'Walk-in registration at front desk.'
+        : 'Booked appointment check-in.',
+      status: 'waiting',
+      is_near: isEmergency ? true : false,
+      isEmergency,
+      isWalkIn,
+      push_back_count: 0,
+      checkInTime: formatNow(),
+      calledAt: null,
+      diagnosis: '',
+      notes: '',
+      nextVisitDate: '',
+      tests: [],
+      medicines: [],
+    };
+
+    setData((prev) => {
+      let nextQueue = [...prev.queue];
+      if (isEmergency) {
+        // Insert immediately into NEXT slot (right after current consulting token)
+        const consultingIdx = nextQueue.findIndex(
+          (p) => p.doctorId === doc.id && p.status === 'consulting'
+        );
+        if (consultingIdx >= 0) {
+          nextQueue.splice(consultingIdx + 1, 0, newEntry);
+        } else {
+          const firstDocIdx = nextQueue.findIndex(
+            (p) => p.doctorId === doc.id && p.status === 'waiting'
+          );
+          if (firstDocIdx >= 0) {
+            nextQueue.splice(firstDocIdx, 0, newEntry);
+          } else {
+            nextQueue.push(newEntry);
+          }
+        }
+      } else {
+        // If no active consulting token for doctor, still keep waiting so doctor can call
+        nextQueue.push(newEntry);
+      }
+
+      const nextDoctors = prev.doctors.map((d) =>
+        d.id === doc.id ? { ...d, nextSeq: d.nextSeq + 1 } : d
+      );
+
+      return { ...prev, queue: nextQueue, doctors: nextDoctors };
+    });
+
+    showToast(
+      isEmergency
+        ? `EMERGENCY Token ${token} promoted to NEXT slot for ${doc.name}`
+        : `Token ${token} generated for ${name} (${doc.name})`,
+      isEmergency ? 'warning' : 'success'
+    );
+    return newEntry;
+  };
+
+  // Toggle Arrived (`is_near`) verification
+  const toggleArrived = (tokenId) => {
+    setData((prev) => ({
+      ...prev,
+      queue: prev.queue.map((p) =>
+        p.id === tokenId ? { ...p, is_near: !p.is_near } : p
+      ),
+    }));
+  };
+
+  // Push back a called / waiting patient who hasn't arrived
+  // Capped at 2 push-backs -> 3rd miss automatically marks status as 'no-show'
+  const pushBackToken = (tokenId) => {
+    const target = data.queue.find((p) => p.id === tokenId);
+    if (!target) return;
+
+    const newCount = (target.push_back_count || 0) + 1;
+    if (newCount >= 3) {
+      setData((prev) => {
+        const updatedQueue = prev.queue.map((p) =>
+          p.id === tokenId
+            ? {
+                ...p,
+                status: 'no-show',
+                push_back_count: newCount,
+                notes: `${p.notes ? p.notes + ' | ' : ''}Auto-marked No-Show after 3rd missed call.`,
+              }
+            : p
+        );
+        // If that patient was consulting, promote the next waiting token
+        if (target.status === 'consulting') {
+          const nextIdx = updatedQueue.findIndex(
+            (p) => p.doctorId === target.doctorId && p.status === 'waiting'
+          );
+          if (nextIdx >= 0) {
+            updatedQueue[nextIdx] = {
+              ...updatedQueue[nextIdx],
+              status: 'consulting',
+              is_near: true,
+              calledAt: Date.now(),
+            };
+          }
+        }
+        return { ...prev, queue: updatedQueue };
+      });
+      showToast(
+        `${target.token} (${target.name}) marked NO-SHOW after 2 push-backs (3rd miss)`,
+        'warning'
+      );
+      return;
+    }
+
+    // Move target back by 2 slots within the same doctor's waiting list
+    setData((prev) => {
+      const updated = prev.queue.filter((p) => p.id !== tokenId);
+      const movedPatient = {
+        ...target,
+        status: 'waiting',
+        is_near: false,
+        push_back_count: newCount,
+      };
+
+      const docWaitingIndices = [];
+      updated.forEach((p, idx) => {
+        if (p.doctorId === target.doctorId && p.status === 'waiting') {
+          docWaitingIndices.push(idx);
+        }
+      });
+
+      let insertIdx = updated.length;
+      if (docWaitingIndices.length >= 2) {
+        insertIdx = docWaitingIndices[1] + 1;
+      } else if (docWaitingIndices.length === 1) {
+        insertIdx = docWaitingIndices[0] + 1;
+      }
+      updated.splice(insertIdx, 0, movedPatient);
+
+      // If target was consulting, advance first waiting patient to consulting
+      if (target.status === 'consulting') {
+        const nextIdx = updated.findIndex(
+          (p) => p.doctorId === target.doctorId && p.status === 'waiting' && p.id !== tokenId
+        );
+        if (nextIdx >= 0) {
+          updated[nextIdx] = {
+            ...updated[nextIdx],
+            status: 'consulting',
+            calledAt: Date.now(),
+          };
+        }
+      }
+
+      return { ...prev, queue: updated };
+    });
+
+    showToast(
+      `Pushed back ${target.token} (Push-back ${newCount}/2 — 3rd miss = No-Show)`,
+      'warning'
+    );
+  };
+
+  // Flag an existing waiting token as emergency -> promote straight to NEXT slot
+  const flagEmergency = (tokenId) => {
+    const target = data.queue.find((p) => p.id === tokenId);
+    if (!target) return;
+
+    setData((prev) => {
+      const rest = prev.queue.filter((p) => p.id !== tokenId);
+      const promoted = { ...target, isEmergency: true, is_near: true, status: target.status === 'consulting' ? 'consulting' : 'waiting' };
+
+      if (target.status === 'consulting') {
+        return { ...prev, queue: prev.queue.map((p) => (p.id === tokenId ? promoted : p)) };
+      }
+
+      const consultingIdx = rest.findIndex(
+        (p) => p.doctorId === target.doctorId && p.status === 'consulting'
+      );
+      if (consultingIdx >= 0) {
+        rest.splice(consultingIdx + 1, 0, promoted);
+      } else {
+        rest.unshift(promoted);
+      }
+      return { ...prev, queue: rest };
+    });
+
+    showToast(`EMERGENCY flagged — ${target.token} (${target.name}) promoted to NEXT slot!`, 'warning');
+  };
+
+  // Pause / Resume doctor session (syncs Admin monitor + Hall Display)
+  const toggleDoctorPause = (doctorId) => {
+    let nextStatus = 'On Time';
+    setData((prev) => ({
+      ...prev,
+      doctors: prev.doctors.map((d) => {
+        if (d.id !== doctorId) return d;
+        nextStatus = d.status === 'Paused' ? 'On Time' : 'Paused';
+        return { ...d, status: nextStatus };
+      }),
+    }));
+    showToast(
+      nextStatus === 'Paused'
+        ? 'Doctor session PAUSED — Hall Display & Admin updated'
+        : 'Doctor session RESUMED — Queue active',
+      nextStatus === 'Paused' ? 'warning' : 'success'
+    );
+  };
+
+  const setDoctorStatus = (doctorId, status) => {
+    setData((prev) => ({
+      ...prev,
+      doctors: prev.doctors.map((d) => (d.id === doctorId ? { ...d, status } : d)),
+    }));
+  };
+
+  // Complete consultation -> Rx to Pharmacy, Pending Lab Orders, rolling avg consult recalc, advance token
+  const completeAndNext = (patient, form) => {
+    const validMeds = (form.medicines || []).filter((m) => m.name && m.name.trim());
+    const checkedTests = form.tests || [];
+
+    // Compute realistic elapsed consult duration (clamped 4–18 mins for live rolling average)
+    const elapsedRaw = patient.calledAt
+      ? Math.round((Date.now() - patient.calledAt) / 60000)
+      : 8;
+    const consultMins = Math.min(18, Math.max(4, elapsedRaw || 8));
+
+    let nextActive = null;
+
+    setData((prev) => {
+      // 1. Complete current & promote next waiting token
+      const updatedQueue = prev.queue.map((p) =>
+        p.id === patient.id
+          ? {
+              ...p,
+              status: 'completed',
+              completedAt: formatNow(),
+              consultMins,
+              waitMins: p.waitMins || Math.max(6, Math.round(8 + Math.random() * 9)),
+              diagnosis: form.diagnosis,
+              notes: form.notes,
+              nextVisitDate: form.nextVisitDate,
+              tests: checkedTests,
+              medicines: validMeds,
+            }
+          : p
+      );
+
+      const nextIdx = updatedQueue.findIndex(
+        (p) => p.doctorId === patient.doctorId && p.status === 'waiting'
+      );
+      if (nextIdx >= 0) {
+        updatedQueue[nextIdx] = {
+          ...updatedQueue[nextIdx],
+          status: 'consulting',
+          calledAt: Date.now(),
+        };
+        nextActive = updatedQueue[nextIdx];
+      }
+
+      // 2. Recalculate doctor's rolling avg consult duration (self-correcting ETA)
+      const updatedDoctors = prev.doctors.map((d) => {
+        if (d.id !== patient.doctorId) return d;
+        const history = [...(d.consultDurations || [8]), consultMins].slice(-10);
+        const avg = Math.round(history.reduce((a, b) => a + b, 0) / history.length);
+        return {
+          ...d,
+          consultDurations: history,
+          avgConsultMins: avg,
+          seenToday: d.seenToday + 1,
+        };
+      });
+
+      // 3. Push prescription directly to Pharmacy counter
+      const nextPrescriptions = [...prev.prescriptions.filter((rx) => rx.token !== patient.token)];
+      if (validMeds.length > 0 || checkedTests.length > 0) {
+        const items = validMeds.map((m) => {
+          const invMatch = prev.inventory.find((i) =>
+            i.name.toLowerCase().includes(m.name.toLowerCase().split(' ')[0])
+          );
+          return {
+            name: m.name,
+            qty: Number(m.qty) || 5,
+            dose: m.dose || '1-0-1',
+            days: m.duration || '3 days',
+            unitPrice: invMatch ? invMatch.unitPrice : 15.0,
+          };
+        });
+        const labAdvance = checkedTests.reduce((sum, tName) => {
+          const found = DIAGNOSTIC_TEST_OPTIONS.find((o) => o.name === tName);
+          return sum + (found ? found.amount : 250);
+        }, 0);
+
+        nextPrescriptions.unshift({
+          id: `rx-${Date.now()}`,
+          token: patient.token,
+          patientName: patient.name,
+          age: patient.age,
+          gender: patient.gender,
+          phone: patient.phone,
+          doctorName: patient.doctorName,
+          sentAt: formatNow(),
+          status: 'NEW PRESCRIPTION',
+          testsOrdered: checkedTests,
+          labAdvance,
+          paymentMethod: 'UPI',
+          paidAt: null,
+          diagnosis: form.diagnosis || 'General Consultation',
+          items,
+        });
+      }
+
+      // 4. Create Pending Lab Orders
+      const newLabs = checkedTests.map((tName, idx) => {
+        const meta = DIAGNOSTIC_TEST_OPTIONS.find((o) => o.name === tName);
+        return {
+          id: `lab-${Date.now()}-${idx}`,
+          token: patient.token,
+          patientName: patient.name,
+          testName: tName,
+          category: meta?.category || 'Diagnostics',
+          orderedBy: patient.doctorName,
+          orderedAt: formatNow(),
+          status: 'Pending',
+          amount: meta?.amount || 300,
+        };
+      });
+
+      return {
+        ...prev,
+        queue: updatedQueue,
+        doctors: updatedDoctors,
+        prescriptions: nextPrescriptions,
+        labOrders: [...newLabs, ...prev.labOrders],
+      };
+    });
+
+    showToast(
+      `Completed ${patient.token} (${patient.name}) — Rx sent to Pharmacy & ETA updated!`
+    );
+    return nextActive;
+  };
+
+  // --- Lab Status Actions ---
+  const toggleLabStatus = (labId) => {
+    setData((prev) => ({
+      ...prev,
+      labOrders: prev.labOrders.map((l) =>
+        l.id === labId
+          ? { ...l, status: l.status === 'Pending' ? 'Ready' : 'Pending' }
+          : l
+      ),
+    }));
+    showToast('Lab report status updated');
+  };
+
+  // --- Pharmacy Actions ---
+  const updatePrescriptionStatus = (rxId, status) => {
+    setData((prev) => ({
+      ...prev,
+      prescriptions: prev.prescriptions.map((r) =>
+        r.id === rxId ? { ...r, status } : r
+      ),
+    }));
+    showToast(`Prescription updated to ${status}`);
+  };
+
+  const markPrescriptionPaid = (rxId, paymentMethod, includeLabAdvance) => {
+    const rx = data.prescriptions.find((r) => r.id === rxId);
+    if (!rx) return;
+
+    const lowStockWarnings = [];
+
+    setData((prev) => {
+      const updatedInventory = prev.inventory.map((inv) => {
+        const match = rx.items.find((med) =>
+          med.name.toLowerCase().includes(inv.name.toLowerCase().split(' ')[0])
+        );
+        if (!match) return inv;
+        const newStock = Math.max(0, inv.stock - (Number(match.qty) || 1));
+        if (newStock <= inv.minStock) {
+          lowStockWarnings.push(`${inv.name} (${newStock} left)`);
+        }
+        return { ...inv, stock: newStock };
+      });
+
+      const updatedRx = prev.prescriptions.map((r) =>
+        r.id === rxId
+          ? {
+              ...r,
+              status: 'COLLECTED',
+              paymentMethod,
+              paidAt: formatNow(),
+              labAdvance: includeLabAdvance ? r.labAdvance : 0,
+            }
+          : r
+      );
+
+      const newAlerts = lowStockWarnings.map((msg, i) => ({
+        id: `al-low-${Date.now()}-${i}`,
+        type: 'danger',
+        message: `Low Stock Alert: ${msg}`,
+        time: formatNow(),
+      }));
+
+      return {
+        ...prev,
+        inventory: updatedInventory,
+        prescriptions: updatedRx,
+        alerts: [...newAlerts, ...prev.alerts].slice(0, 12),
+      };
+    });
+
+    if (lowStockWarnings.length > 0) {
+      showToast(
+        `Paid (${paymentMethod}) & stock deducted. LOW STOCK: ${lowStockWarnings.join(', ')}`,
+        'warning'
+      );
+    } else {
+      showToast(`Token ${rx.token} marked PAID & COLLECTED (${paymentMethod}). Stock deducted.`);
+    }
+  };
+
+  // --- Inventory CRUD ---
+  const addInventoryItem = (item) => {
+    const newItem = {
+      id: `inv-${Date.now()}`,
+      sku: item.sku?.trim() || `MED-${Math.floor(200 + Math.random() * 799)}`,
+      name: item.name.trim(),
+      category: item.category || 'General',
+      batch: item.batch?.trim() || 'CA26N01',
+      expiry: item.expiry?.trim() || '2028-02',
+      stock: Number(item.stock) || 0,
+      minStock: Number(item.minStock) || 20,
+      unitPrice: Number(item.unitPrice) || 10,
+    };
+    setData((prev) => ({
+      ...prev,
+      inventory: [newItem, ...prev.inventory],
+    }));
+    showToast(`Added ${newItem.name} (+${newItem.stock} units)`);
+  };
+
+  const updateInventoryItem = (id, patch) => {
+    setData((prev) => ({
+      ...prev,
+      inventory: prev.inventory.map((item) =>
+        item.id === id ? { ...item, ...patch } : item
+      ),
+    }));
+    showToast('Inventory item updated');
+  };
+
+  const deleteInventoryItem = (id) => {
+    const item = data.inventory.find((i) => i.id === id);
+    setData((prev) => ({
+      ...prev,
+      inventory: prev.inventory.filter((i) => i.id !== id),
+    }));
+    if (item) showToast(`Deleted ${item.name} from inventory`, 'warning');
+  };
+
+  // --- Patient Registry Update ---
+  const updatePatientRecord = (patientId, patch) => {
+    setData((prev) => ({
+      ...prev,
+      queue: prev.queue.map((p) => (p.id === patientId ? { ...p, ...patch } : p)),
+    }));
+    showToast('Patient record updated');
+  };
+
+  // --- Doctor Schedules CRUD (with validation) ---
+  const addDoctor = (docInput) => {
+    const prefix = (docInput.tokenPrefix || '').trim().toUpperCase();
+    const avg = Math.round(Number(docInput.avgConsultMins));
+    const fee = Number(docInput.fee);
+    if (!docInput.name?.trim() || !docInput.qualification?.trim() || !docInput.specialty?.trim() || !docInput.cabin?.trim()) {
+      return { ok: false, error: 'Name, qualification, specialty, and cabin are required.' };
+    }
+    if (!prefix || prefix.length > 3) {
+      return { ok: false, error: 'Token prefix must be 1–3 characters (e.g. #, D, EN).' };
+    }
+    if (data.doctors.some((d) => d.tokenPrefix.toUpperCase() === prefix)) {
+      return { ok: false, error: `Token prefix "${prefix}" is already assigned to another doctor.` };
+    }
+    if (!Number.isFinite(avg) || avg < 1) {
+      return { ok: false, error: 'Default avg consult time must be a positive integer (mins).' };
+    }
+    if (!Number.isFinite(fee) || fee <= 0) {
+      return { ok: false, error: 'Consultation fee must be greater than ₹0.' };
+    }
+
+    const newDoc = {
+      id: `doc-${Date.now()}`,
+      name: docInput.name.trim(),
+      qualification: docInput.qualification.trim(),
+      specialty: docInput.specialty.trim(),
+      cabin: docInput.cabin.trim(),
+      session: (docInput.session || 'Morning OP 08:00 - 13:00').trim(),
+      phone: (docInput.phone || '+91 98422 00000').trim(),
+      fee,
+      tokenPrefix: prefix,
+      nextSeq: 1,
+      avgConsultMins: avg,
+      consultDurations: [avg],
+      idleMins: 1.5,
+      status: 'On Time',
+      seenToday: 0,
+    };
+
+    setData((prev) => ({
+      ...prev,
+      doctors: [...prev.doctors, newDoc],
+    }));
+    showToast(`Added ${newDoc.name} (${newDoc.cabin})`);
+    return { ok: true, doctor: newDoc };
+  };
+
+  const updateDoctor = (docId, docInput) => {
+    const prefix = (docInput.tokenPrefix || '').trim().toUpperCase();
+    const avg = Math.round(Number(docInput.avgConsultMins));
+    const fee = Number(docInput.fee);
+    if (!docInput.name?.trim() || !docInput.qualification?.trim() || !docInput.specialty?.trim() || !docInput.cabin?.trim()) {
+      return { ok: false, error: 'Name, qualification, specialty, and cabin are required.' };
+    }
+    if (!prefix || prefix.length > 3) {
+      return { ok: false, error: 'Token prefix must be 1–3 characters.' };
+    }
+    if (data.doctors.some((d) => d.id !== docId && d.tokenPrefix.toUpperCase() === prefix)) {
+      return { ok: false, error: `Token prefix "${prefix}" is already used by another doctor.` };
+    }
+    if (!Number.isFinite(avg) || avg < 1) {
+      return { ok: false, error: 'Avg consult time must be a positive integer.' };
+    }
+    if (!Number.isFinite(fee) || fee <= 0) {
+      return { ok: false, error: 'Consultation fee must be greater than ₹0.' };
+    }
+
+    setData((prev) => ({
+      ...prev,
+      doctors: prev.doctors.map((d) =>
+        d.id === docId
+          ? {
+              ...d,
+              name: docInput.name.trim(),
+              qualification: docInput.qualification.trim(),
+              specialty: docInput.specialty.trim(),
+              cabin: docInput.cabin.trim(),
+              session: (docInput.session || d.session).trim(),
+              phone: (docInput.phone || d.phone).trim(),
+              fee,
+              tokenPrefix: prefix,
+              avgConsultMins: avg,
+            }
+          : d
+      ),
+    }));
+    showToast(`Updated ${docInput.name}`);
+    return { ok: true };
+  };
+
+  const deleteDoctor = (docId) => {
+    const activeTokens = data.queue.filter(
+      (q) => q.doctorId === docId && (q.status === 'waiting' || q.status === 'consulting')
+    );
+    if (activeTokens.length > 0) {
+      const msg = `Cannot delete: ${activeTokens.length} active token(s) in queue. Complete or reassign them first.`;
+      showToast(msg, 'warning');
+      return { ok: false, error: msg };
+    }
+    const target = data.doctors.find((d) => d.id === docId);
+    setData((prev) => ({
+      ...prev,
+      doctors: prev.doctors.filter((d) => d.id !== docId),
+    }));
+    if (target) showToast(`Removed ${target.name} from schedules`, 'warning');
+    return { ok: true };
+  };
+
+  // --- Staff Directory CRUD ---
+  const addStaffMember = (member) => {
+    const newMember = {
+      id: `st-${Date.now()}`,
+      name: member.name.trim(),
+      role: member.role.trim(),
+      dept: member.dept.trim(),
+      shift: member.shift.trim() || '08:00 - 16:00',
+      status: member.status || 'Active',
+      phone: member.phone.trim() || '+91 98422 00000',
+    };
+    setData((prev) => ({
+      ...prev,
+      staff: [newMember, ...prev.staff],
+    }));
+    showToast(`Added ${newMember.name} to Staff Directory`);
+    return newMember;
+  };
+
+  const updateStaffMember = (id, patch) => {
+    setData((prev) => ({
+      ...prev,
+      staff: prev.staff.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+    }));
+    showToast('Staff record updated');
+  };
+
+  const deleteStaffMember = (id) => {
+    const found = data.staff.find((m) => m.id === id);
+    setData((prev) => ({
+      ...prev,
+      staff: prev.staff.filter((m) => m.id !== id),
+    }));
+    if (found) showToast(`Removed ${found.name} from directory`, 'warning');
+  };
+
+  // --- Staff User Account / Credential CRUD (Admin RBAC Only) ---
+  const assertAdmin = () => {
+    if (authUser?.role !== 'admin') {
+      const msg = 'Admin permission required to manage staff login credentials.';
+      showToast(msg, 'warning');
+      return { ok: false, error: msg };
+    }
+    return { ok: true };
+  };
+
+  const createStaffAccount = (acc) => {
+    const guard = assertAdmin();
+    if (!guard.ok) return guard;
+    const email = (acc.email || '').trim().toLowerCase();
+    if (!acc.name?.trim() || !email || !acc.password?.trim()) {
+      return { ok: false, error: 'Name, login email/ID, and password are required.' };
+    }
+    if ((data.staffAccounts || []).some((a) => a.email.toLowerCase() === email)) {
+      return { ok: false, error: `Login ID "${email}" already exists.` };
+    }
+    const newAcc = {
+      id: `acc-${Date.now()}`,
+      staffId: acc.staffId || null,
+      name: acc.name.trim(),
+      title: acc.title?.trim() || (acc.role === 'admin' ? 'Hospital Admin' : acc.role === 'doctor' ? 'Doctor' : 'Pharmacy Counter Admin'),
+      email,
+      password: acc.password,
+      role: acc.role || 'pharmacy',
+      doctorId: acc.role === 'doctor' ? acc.doctorId || 'doc-1' : null,
+      active: true,
+      lastLogin: 'Never',
+      updatedAt: '21 Dec 2026',
+    };
+    setData((prev) => ({
+      ...prev,
+      staffAccounts: [newAcc, ...(prev.staffAccounts || [])],
+    }));
+    showToast(`Login account created for ${newAcc.name} (${newAcc.email})`);
+    return { ok: true, account: newAcc };
+  };
+
+  const updateStaffAccount = (id, patch) => {
+    const guard = assertAdmin();
+    if (!guard.ok) return guard;
+    if (patch.email) {
+      const clean = patch.email.trim().toLowerCase();
+      if ((data.staffAccounts || []).some((a) => a.id !== id && a.email.toLowerCase() === clean)) {
+        return { ok: false, error: `Login ID "${clean}" is already in use.` };
+      }
+      patch = { ...patch, email: clean };
+    }
+    setData((prev) => ({
+      ...prev,
+      staffAccounts: (prev.staffAccounts || []).map((a) =>
+        a.id === id ? { ...a, ...patch, updatedAt: '21 Dec 2026' } : a
+      ),
+    }));
+    showToast('Staff account updated');
+    return { ok: true };
+  };
+
+  const resetStaffPassword = (id, newPassword) => {
+    const guard = assertAdmin();
+    if (!guard.ok) return guard;
+    if (!newPassword || newPassword.trim().length < 3) {
+      return { ok: false, error: 'Password must be at least 3 characters.' };
+    }
+    setData((prev) => ({
+      ...prev,
+      staffAccounts: (prev.staffAccounts || []).map((a) =>
+        a.id === id ? { ...a, password: newPassword.trim(), updatedAt: '21 Dec 2026' } : a
+      ),
+    }));
+    showToast('Password reset successfully');
+    return { ok: true };
+  };
+
+  const toggleStaffAccountActive = (id) => {
+    const guard = assertAdmin();
+    if (!guard.ok) return guard;
+    if (authUser?.id === id) {
+      showToast('You cannot disable your own active admin account.', 'warning');
+      return { ok: false, error: 'Cannot disable own account.' };
+    }
+    setData((prev) => ({
+      ...prev,
+      staffAccounts: (prev.staffAccounts || []).map((a) =>
+        a.id === id ? { ...a, active: !a.active, updatedAt: '21 Dec 2026' } : a
+      ),
+    }));
+    showToast('Staff account status toggled');
+    return { ok: true };
+  };
+
+  const deleteStaffAccount = (id) => {
+    const guard = assertAdmin();
+    if (!guard.ok) return guard;
+    if (authUser?.id === id) {
+      showToast('You cannot delete your own active admin account.', 'warning');
+      return { ok: false, error: 'Cannot delete own account.' };
+    }
+    setData((prev) => ({
+      ...prev,
+      staffAccounts: (prev.staffAccounts || []).filter((a) => a.id !== id),
+    }));
+    showToast('Staff login account deleted', 'warning');
+    return { ok: true };
+  };
+
+  // --- Appointments ---
+  const addAppointment = (apt) => {
+    setData((prev) => ({
+      ...prev,
+      appointments: [{ id: `apt-${Date.now()}`, status: 'Confirmed', ...apt }, ...prev.appointments],
+    }));
+    showToast(`Appointment booked for ${apt.patientName}`);
+  };
+
+  // --- Patient App Helpers ---
+  const updatePatientProfile = (patch) => {
+    setData((prev) => ({
+      ...prev,
+      patientProfile: { ...prev.patientProfile, ...patch },
+    }));
+  };
+
+  const joinPatientQueue = (clinic, doctor) => {
+    const targetDocId = data.doctors.some((d) => d.id === doctor.id) ? doctor.id : 'doc-1';
+    const created = addToken({
+      name: data.patientProfile.name,
+      age: data.patientProfile.age,
+      gender: data.patientProfile.gender,
+      phone: data.patientProfile.phone,
+      language: data.patientProfile.language === 'ta' ? 'தமிழ்' : 'English',
+      doctorId: targetDocId,
+      reason: `Joined via Patient Web App (${clinic.name})`,
+      isWalkIn: false,
+    });
+    setData((prev) => ({
+      ...prev,
+      activePatientToken: created.token,
+      patientClinicId: clinic.id,
+      patientMilestoneStep: 0,
+    }));
+    return created;
+  };
+
+  const patientMarkArrived = () => {
+    const token = data.activePatientToken;
+    if (!token) return;
+    setData((prev) => ({
+      ...prev,
+      patientMilestoneStep: Math.max(prev.patientMilestoneStep || 0, 1),
+      queue: prev.queue.map((p) =>
+        p.token === token ? { ...p, is_near: true } : p
+      ),
+    }));
+    showToast(`Checked in — Token ${token} marked ARRIVED`);
+  };
+
+  const wipePatientData = () => {
+    setData((prev) => ({
+      ...prev,
+      activePatientToken: null,
+      patientMilestoneStep: 0,
+      patientProfile: {
+        ...prev.patientProfile,
+        name: 'Guest Patient',
+        phone: '+91 00000 00000',
+        dpdpConsent: false,
+        recentClinics: [],
+      },
+    }));
+    showToast('Patient data permanently wiped from this browser session', 'warning');
+  };
+
+  const resetDemoData = () => {
+    clinicApi.clearState();
+    setData({
+      doctors: INITIAL_DOCTORS,
+      queue: INITIAL_QUEUE,
+      inventory: INITIAL_INVENTORY,
+      prescriptions: INITIAL_PRESCRIPTIONS,
+      labOrders: INITIAL_LAB_ORDERS,
+      appointments: INITIAL_APPOINTMENTS,
+      staff: STAFF_DIRECTORY,
+      staffAccounts: INITIAL_STAFF_ACCOUNTS,
+      clinics: INITIAL_CLINICS,
+      patientProfile: INITIAL_PATIENT_PROFILE,
+      activePatientToken: '#14',
+      patientClinicId: 'cauvery-clinic',
+      patientMilestoneStep: 0,
+      alerts: [
+        { id: 'al-1', type: 'warning', message: 'Dr. Karthik Subramanian running ~12m delayed (Cabin 103)', time: '09:30 AM' },
+        { id: 'al-2', type: 'danger', message: 'Low Stock: Amoxicillin 500mg + Clav (18 left)', time: '09:22 AM' },
+      ],
+    });
+    showToast('Demo data reset to fresh Coimbatore pilot seed');
+  };
+
+  // --- Live Computed KPIs ---
+  const kpis = useMemo(() => {
+    const completed = data.queue.filter((p) => p.status === 'completed');
+    const noShows = data.queue.filter((p) => p.status === 'no-show').length;
+    const totalSeen = data.doctors.reduce((sum, d) => sum + d.seenToday, 0);
+    const waitList = completed.map((p) => p.waitMins || 12);
+    const avgWaitMins = waitList.length
+      ? Math.round(waitList.reduce((a, b) => a + b, 0) / waitList.length)
+      : 13;
+    const doctorIdleMins = Number(
+      (
+        data.doctors.reduce((sum, d) => sum + (d.idleMins || 1.5), 0) /
+        Math.max(1, data.doctors.length)
+      ).toFixed(1)
+    );
+    const lowStockCount = data.inventory.filter((i) => i.stock <= i.minStock).length;
+    const delayedDoctors = data.doctors.filter((d) => d.status === 'Delayed').length;
+
+    return { totalSeen, avgWaitMins, doctorIdleMins, noShows, lowStockCount, delayedDoctors };
+  }, [data.queue, data.doctors, data.inventory]);
+
+  return (
+    <ClinicContext.Provider
+      value={{
+        ...data,
+        authUser,
+        login,
+        logout,
+        kpis,
+        toast,
+        showToast,
+        getDoctorQueueWithEta,
+        addToken,
+        toggleArrived,
+        pushBackToken,
+        flagEmergency,
+        toggleDoctorPause,
+        setDoctorStatus,
+        completeAndNext,
+        toggleLabStatus,
+        updatePrescriptionStatus,
+        markPrescriptionPaid,
+        addInventoryItem,
+        updateInventoryItem,
+        deleteInventoryItem,
+        addAppointment,
+        updatePatientRecord,
+        addDoctor,
+        updateDoctor,
+        deleteDoctor,
+        addStaffMember,
+        updateStaffMember,
+        deleteStaffMember,
+        createStaffAccount,
+        updateStaffAccount,
+        resetStaffPassword,
+        toggleStaffAccountActive,
+        deleteStaffAccount,
+        updatePatientProfile,
+        joinPatientQueue,
+        patientMarkArrived,
+        wipePatientData,
+        resetDemoData,
+      }}
+    >
+      {children}
+    </ClinicContext.Provider>
+  );
+}
+
+export const useClinic = () => {
+  const ctx = useContext(ClinicContext);
+  if (!ctx) throw new Error('useClinic must be used inside ClinicProvider');
+  return ctx;
+};
