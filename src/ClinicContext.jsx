@@ -539,6 +539,59 @@ export function ClinicProvider({ children }) {
     showToast('Lab report status updated');
   };
 
+  // --- Lab Payment State ---
+  const [labPaymentModal, setLabPaymentModal] = useState({
+    open: false,
+    labId: null,
+    paymentMethod: 'UPI'
+  });
+
+  // --- Lab Payment Collection ---
+  const showLabPaymentPopup = (labId) => {
+    const lab = data.labOrders.find((l) => l.id === labId);
+    if (!lab || lab.status !== 'Ready' || lab.paymentStatus === 'Paid') {
+      showToast('Cannot collect payment - report not eligible');
+      return;
+    }
+    setLabPaymentModal({ open: true, labId, paymentMethod: 'UPI' });
+  };
+
+  const collectLabPayment = (labId, paymentMethod) => {
+    setData((prev) => {
+      const lab = prev.labOrders.find((l) => l.id === labId);
+      if (!lab || lab.status !== 'Ready' || lab.paymentStatus === 'Paid') {
+        showToast('Cannot collect payment - report not eligible');
+        return prev;
+      }
+      const updatedLabs = prev.labOrders.map((l) =>
+        l.id === labId
+          ? { ...l, paymentMethod, paymentStatus: 'Paid', paymentDate: new Date().toLocaleDateString() }
+          : l
+      );
+      showToast(`Lab payment collected via ${paymentMethod}`);
+      setLabPaymentModal({ open: false, labId: null, paymentMethod: 'UPI' });
+      return { ...prev, labOrders: updatedLabs };
+    });
+  };
+
+  // --- Prescription Payment Collection ---
+  const collectPrescriptionPayment = (rxId, paymentMethod) => {
+    setData((prev) => {
+      const rx = prev.prescriptions.find((r) => r.id === rxId);
+      if (!rx || rx.paymentStatus === 'Paid') {
+        showToast('Cannot collect payment - already paid');
+        return prev;
+      }
+      const updatedScripts = prev.prescriptions.map((r) =>
+        r.id === rxId
+          ? { ...r, paymentMethod, paymentStatus: 'Paid', paidAt: new Date().toLocaleDateString() }
+          : r
+      );
+      showToast(`Prescription payment collected via ${paymentMethod}`);
+      return { ...prev, prescriptions: updatedScripts };
+    });
+  };
+
   // --- Pharmacy Actions ---
   const updatePrescriptionStatus = (rxId, status) => {
     setData((prev) => ({
@@ -1038,6 +1091,11 @@ export function ClinicProvider({ children }) {
         setDoctorStatus,
         completeAndNext,
         toggleLabStatus,
+        labPaymentModal,
+        setLabPaymentModal,
+        showLabPaymentPopup,
+        collectLabPayment,
+        collectPrescriptionPayment,
         updatePrescriptionStatus,
         markPrescriptionPaid,
         addInventoryItem,

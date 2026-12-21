@@ -610,6 +610,7 @@ export const INITIAL_PRESCRIPTIONS = [
     testsOrdered: ['CBC Blood Test'],
     labAdvance: 350,
     paymentMethod: 'UPI',
+    paymentStatus: 'Pending', // 'Pending' | 'Paid'
     paidAt: null,
     diagnosis: 'Viral Pyrexia with mild dehydration',
     items: [
@@ -631,6 +632,7 @@ export const INITIAL_PRESCRIPTIONS = [
     testsOrdered: ['Urine Routine'],
     labAdvance: 180,
     paymentMethod: 'UPI',
+    paymentStatus: 'Pending',
     paidAt: null,
     diagnosis: 'Acute Gastritis',
     items: [
@@ -651,6 +653,7 @@ export const INITIAL_PRESCRIPTIONS = [
     testsOrdered: ['CBC Blood Test', 'Chest X-Ray'],
     labAdvance: 650,
     paymentMethod: 'Cash',
+    paymentStatus: 'Pending',
     paidAt: null,
     diagnosis: 'Draft — Acute URTI',
     items: [
@@ -671,6 +674,7 @@ export const INITIAL_PRESCRIPTIONS = [
     testsOrdered: [],
     labAdvance: 0,
     paymentMethod: 'Card',
+    paymentStatus: 'Paid',
     paidAt: '08:49 AM',
     diagnosis: 'Allergic Rhinitis',
     items: [
@@ -690,6 +694,8 @@ export const INITIAL_LAB_ORDERS = [
     orderedBy: 'Dr. Rajesh Kumar',
     orderedAt: '09:09 AM',
     status: 'Pending', // 'Pending' | 'Ready'
+    paymentStatus: 'Pending', // 'Pending' | 'Ready' | 'Paid'
+    paymentMethod: null, // 'UPI' | 'Cash' | 'Card'
     amount: 350,
   },
   {
@@ -701,6 +707,8 @@ export const INITIAL_LAB_ORDERS = [
     orderedBy: 'Dr. Rajesh Kumar',
     orderedAt: '08:58 AM',
     status: 'Ready',
+    paymentStatus: 'Pending',
+    paymentMethod: null,
     amount: 180,
   },
   {
@@ -712,6 +720,8 @@ export const INITIAL_LAB_ORDERS = [
     orderedBy: 'Dr. Karthik Subramanian',
     orderedAt: '09:20 AM',
     status: 'Pending',
+    paymentStatus: 'Pending',
+    paymentMethod: null,
     amount: 550,
   },
   {
@@ -723,6 +733,8 @@ export const INITIAL_LAB_ORDERS = [
     orderedBy: 'Dr. Karthik Subramanian',
     orderedAt: '09:20 AM',
     status: 'Ready',
+    paymentStatus: 'Pending',
+    paymentMethod: null,
     amount: 300,
   },
   {
@@ -734,6 +746,8 @@ export const INITIAL_LAB_ORDERS = [
     orderedBy: 'Dr. Rajesh Kumar',
     orderedAt: '09:24 AM',
     status: 'Pending',
+    paymentStatus: 'Pending',
+    paymentMethod: null,
     amount: 450,
   },
 ];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -34,6 +34,9 @@ import {
   Plus,
   Eye,
   Pencil,
+  Square,
+  Clipboard,
+  DollarSign,
 } from 'lucide-react';
 import { useClinic } from '../ClinicContext';
 import { clinicApi } from '../clinicApi';
@@ -42,6 +45,8 @@ import AdminStaffManager from './AdminStaffManager';
 import AdminPatientDrawer from './AdminPatientDrawer';
 import AdminDoctorManager from './AdminDoctorManager';
 import AdminBillingStats from './AdminBillingStats';
+import PatientDetails from './PatientDetails';
+import LabPaymentPopup from './LabPaymentPopup';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -54,6 +59,7 @@ const NAV_ITEMS = [
   { id: 'labs', label: 'Lab Status', icon: FlaskConical },
   { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'staff', label: 'Staff Directory', icon: UserCog },
+  { id: 'patient-details', label: 'Patient Details', icon: UserX },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -85,6 +91,9 @@ export default function HospitalAdminDashboard() {
     toggleDoctorPause,
     setDoctorStatus,
     toggleLabStatus,
+    collectLabPayment,
+    showLabPaymentPopup,
+    collectPrescriptionPayment,
     updateInventoryItem,
     addAppointment,
     resetDemoData,
@@ -97,6 +106,7 @@ export default function HospitalAdminDashboard() {
   const [showAlerts, setShowAlerts] = useState(false);
   const [printTicketModal, setPrintTicketModal] = useState(null);
   const [patientDrawer, setPatientDrawer] = useState({ patient: null, mode: 'view' });
+  const [navSection, setNavSection] = useState('lab'); // 'lab' or 'pharmacy' for billing
 
   // Walk-In form
   const [walkIn, setWalkIn] = useState({
@@ -201,6 +211,40 @@ export default function HospitalAdminDashboard() {
         (rx.labAdvance || 0),
       0
     );
+
+  // Collection summaries for Billing & Accounts
+  const collectionSummaries = useMemo(() => {
+    let upiTotal = 0;
+    let cashTotal = 0;
+    let cardTotal = 0;
+
+    // Calculate from prescriptions
+    prescriptions
+      .filter((r) => r.paymentStatus === 'Paid')
+      .forEach((r) => {
+        if (r.paymentMethod === 'UPI') upiTotal += r.total;
+        else if (r.paymentMethod === 'Cash') cashTotal += r.total;
+        else if (r.paymentMethod === 'Card') cardTotal += r.total;
+      });
+
+    // Calculate from lab orders
+    labOrders
+      .filter((l) => l.paymentStatus === 'Paid')
+      .forEach((l) => {
+        if (l.paymentMethod === 'UPI') upiTotal += l.amount;
+        else if (l.paymentMethod === 'Cash') cashTotal += l.amount;
+        else if (l.paymentMethod === 'Card') cardTotal += l.amount;
+      });
+
+    const total = upiTotal + cashTotal + cardTotal;
+
+    return { upiTotal, cashTotal, cardTotal, total };
+  }, [prescriptions, labOrders]);
+
+  const upiCollection = collectionSummaries.upiTotal;
+  const cashCollection = collectionSummaries.cashTotal;
+  const cardCollection = collectionSummaries.cardTotal;
+  const totalCollection = collectionSummaries.total;
 
   const totalAlertsCount = kpis.lowStockCount + kpis.delayedDoctors;
 
@@ -788,6 +832,10 @@ export default function HospitalAdminDashboard() {
             </>
           )}
 
+          {activeNav === 'patient-details' && (
+            <PatientDetails />
+          )}
+
           {activeNav === 'live-queue' && (
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -896,6 +944,25 @@ export default function HospitalAdminDashboard() {
                   {pendingLabsCount} Pending
                 </span>
               </div>
+              <div className="p-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="Pending">Pending ({pendingLabsCount})</option>
+                    <option value="Ready">Ready</option>
+                  </select>
+                  <select
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
+                  >
+                    <option value="all">Payment Method</option>
+                    <option value="UPI">UPI / QR Code</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                  </select>
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
@@ -905,39 +972,57 @@ export default function HospitalAdminDashboard() {
                       <th className="text-left px-3 py-3">Test Name</th>
                       <th className="text-left px-3 py-3">Ordered By</th>
                       <th className="text-right px-3 py-3">Fee</th>
-                      <th className="text-center px-5 py-3">Status Toggle</th>
+                      <th className="text-left px-3 py-3">Payment Status</th>
+                      <th className="text-center px-5 py-3">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {labOrders.map((lab) => (
-                      <tr key={lab.id} className="hover:bg-slate-50">
-                        <td className="px-5 py-3 font-mono font-bold text-[#1E40AF]">{lab.token}</td>
-                        <td className="px-3 py-3 font-semibold text-slate-900">{lab.patientName}</td>
-                        <td className="px-3 py-3">
-                          <div className="font-medium text-slate-800">{lab.testName}</div>
-                          <div className="text-[11px] text-slate-500">{lab.category} · {lab.orderedAt}</div>
-                        </td>
-                        <td className="px-3 py-3 text-xs text-slate-600">{lab.orderedBy}</td>
-                        <td className="px-3 py-3 text-right font-semibold">₹{lab.amount}</td>
-                        <td className="px-5 py-3 text-center">
-                          <button
-                            onClick={() => toggleLabStatus(lab.id)}
-                            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full border transition-all ${
-                              lab.status === 'Ready'
-                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200'
-                                : 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200'
-                            }`}
-                          >
-                            {lab.status === 'Ready' ? (
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                    {labOrders.map((lab) => {
+                      const isPending = lab.status === 'Pending';
+                      const isReady = lab.status === 'Ready' && lab.paymentStatus !== 'Paid';
+                      const isPaid = lab.paymentStatus === 'Paid';
+                      return (
+                        <tr key={lab.id} className="hover:bg-slate-50">
+                          <td className="px-5 py-3 font-mono font-bold text-[#1E40AF]">{lab.token}</td>
+                          <td className="px-3 py-3 font-semibold text-slate-900">{lab.patientName}</td>
+                          <td className="px-3 py-3">
+                            <div className="font-medium text-slate-800">{lab.testName}</div>
+                            <div className="text-[11px] text-slate-500">{lab.category} · {lab.orderedAt}</div>
+                          </td>
+                          <td className="px-3 py-3 text-xs text-slate-600">{lab.orderedBy}</td>
+                          <td className="px-3 py-3 text-right font-semibold">₹{lab.amount}</td>
+                          <td className="px-3 py-3 text-left">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-1 rounded-full ${
+                                isPending ? 'bg-amber-100 text-amber-800' : isReady ? 'bg-teal-100 text-[#0F766E]' : isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {isPending ? 'Pending' : isReady ? 'Ready for Collection' : 'Paid'}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3 text-center">
+                            {isReady ? (
+                              <button
+                                onClick={() => showLabPaymentPopup(lab.id)}
+                                className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-teal-200 bg-teal-50 text-[#0F766E] hover:bg-teal-100"
+                                title="Collect payment"
+                              >
+                                <DollarSign className="w-3.5 h-3.5" /> Collect
+                              </button>
                             ) : (
-                              <Clock className="w-3.5 h-3.5" />
+                              <span className="text-slate-500">—</span>
                             )}
-                            {lab.status} (Click to toggle)
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                            {isPending ? (
+                              <span className="text-amber-500">Pending</span>
+                            ) : isPaid ? (
+                              <span className="text-emerald-600">Paid</span>
+                            ) : (
+                              <span className="text-slate-500">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1255,6 +1340,7 @@ export default function HospitalAdminDashboard() {
           </div>
         </div>
       )}
+      <LabPaymentPopup />
     </div>
   );
 }
