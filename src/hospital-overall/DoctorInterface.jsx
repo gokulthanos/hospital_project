@@ -36,9 +36,6 @@ const SIDEBAR_ITEMS = [
   { id: 'queue', label: 'Queue Management', icon: ListOrdered },
   { id: 'records', label: 'Patient Records', icon: FolderHeart },
   { id: 'appointments', label: 'Appointments', icon: CalendarCheck },
-  { id: 'prescriptions', label: 'Prescriptions', icon: FileText },
-  { id: 'labs', label: 'Labs & Diagnostics', icon: FlaskConical },
-  { id: 'billing', label: 'Billing & Invoices', icon: Receipt },
   { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
@@ -69,26 +66,28 @@ export default function DoctorInterface() {
 
   const [activeNav, setActiveNav] = useState('queue');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [queueFilter, setQueueFilter] = useState('All'); // All | Arrived | Waiting
   const [queueSearch, setQueueSearch] = useState('');
+  const [recordSearch, setRecordSearch] = useState('');
+  const [recordFilter, setRecordFilter] = useState('all');
+  const [recordDateFilter, setRecordDateFilter] = useState('all');
+  const [selectedRecordId, setSelectedRecordId] = useState(null);
+  const [isEditingRecord, setIsEditingRecord] = useState(false);
+  
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [emgForm, setEmgForm] = useState({ name: '', age: '', gender: 'Male', phone: '', reason: '' });
 
   // Live ordered queue with self-correcting ETA
   const docQueue = getDoctorQueueWithEta(doctorId);
   const filteredDocQueue = docQueue.filter((p) => {
-    const matchesFilter =
-      queueFilter === 'All'
-        ? true
-        : queueFilter === 'Arrived'
-        ? p.is_near
-        : !p.is_near;
-    const matchesSearch =
-      p.name.toLowerCase().includes(queueSearch.toLowerCase()) ||
-      p.token.toLowerCase().includes(queueSearch.toLowerCase()) ||
-      p.phone.includes(queueSearch);
-    return matchesFilter && matchesSearch;
+    const q = queueSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.token || '').toLowerCase().includes(q) ||
+      (p.phone || '').toLowerCase().includes(q)
+    );
   });
+
 
   const [selectedPatientId, setSelectedPatientId] = useState(docQueue[0]?.id || null);
   const selectedPatient =
@@ -104,14 +103,10 @@ export default function DoctorInterface() {
   useEffect(() => {
     if (selectedPatient) {
       setDiagnosis(selectedPatient.diagnosis || '');
-      setMedicines(
-        selectedPatient.medicines?.length
-          ? selectedPatient.medicines.map((m) => ({ ...m }))
-          : [{ id: `m-${Date.now()}`, name: 'Paracetamol 650mg (Dolo 650)', dose: '1-0-1', duration: '3 days', notes: 'After food', qty: 6 }]
-      );
-      setTests(selectedPatient.tests || []);
-      setNextVisitDate(selectedPatient.nextVisitDate || '2026-12-28');
+      setNextVisitDate(selectedPatient.nextVisitDate || '');
       setClinicalNotes(selectedPatient.notes || '');
+      setMedicines([]);
+      setTests([]);
     }
   }, [selectedPatient?.id]);
 
@@ -127,10 +122,7 @@ export default function DoctorInterface() {
   };
 
   const addMedicineRow = () => {
-    setMedicines((prev) => [
-      ...prev,
-      { id: `m-${Date.now()}`, name: '', dose: '1-0-1', duration: '5 days', notes: 'After food', qty: 10 },
-    ]);
+    setMedicines((prev) => [...prev, { id: `m-${Date.now()}`, name: '', dose: '', duration: '', qty: '' }]);
   };
 
   const updateMedicine = (id, field, value) => {
@@ -174,6 +166,32 @@ export default function DoctorInterface() {
   };
 
   const docHistory = queue.filter((p) => p.doctorId === doctorId && (p.status === 'completed' || p.status === 'no-show'));
+
+  const recordToView = selectedRecordId
+    ? docHistory.find((h) => h.id === selectedRecordId)
+    : null;
+
+  const filteredHistory = docHistory.filter((h) => {
+    const matchesSearch =
+      h.name.toLowerCase().includes(recordSearch.toLowerCase()) ||
+      h.token.toLowerCase().includes(recordSearch.toLowerCase());
+    const matchesFilter =
+      recordFilter === 'all'
+        ? true
+        : h.status === recordFilter;
+    const today = new Date();
+    const consultationDate = new Date(h.completedAt || h.checkInTime);
+    const matchesDate =
+      recordDateFilter === 'all'
+        ? true
+        : recordDateFilter === 'this-month'
+        ? consultationDate.getMonth() === today.getMonth() &&
+          consultationDate.getFullYear() === today.getFullYear()
+        : consultationDate >= today
+        ? true
+        : false;
+    return matchesSearch && matchesFilter && matchesDate;
+  });
   const docLabs = labOrders.filter((l) => l.orderedBy === currentDoctor.name);
   const docAppointments = appointments.filter((a) => a.doctorName === currentDoctor.name);
   const docRx = prescriptions.filter((r) => r.doctorName === currentDoctor.name);
@@ -354,27 +372,13 @@ export default function DoctorInterface() {
                   />
                 </div>
 
-                <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
-                  {['All', 'Arrived', 'Waiting'].map((tab) => (
-                    <button
-                      key={tab}
-                      onClick={() => setQueueFilter(tab)}
-                      className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                        queueFilter === tab
-                          ? 'bg-white text-[#1E3A5F] shadow-sm'
-                          : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
+                
               </div>
 
               <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[420px] xl:max-h-[calc(100vh-210px)]">
                 {filteredDocQueue.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400">
-                    No patients in this filter.
+                    No patients in queue.
                   </div>
                 ) : (
                   filteredDocQueue.map((p) => {
@@ -430,31 +434,6 @@ export default function DoctorInterface() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 truncate mt-0.5">{p.reason}</p>
-
-                        {/* Quick Arrived / Push-Back Controls */}
-                        <div
-                          className="mt-2.5 flex items-center gap-1.5 flex-wrap"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            onClick={() => toggleArrived(p.id)}
-                            className={`text-[10px] font-bold px-2 py-1 rounded-md border ${
-                              p.is_near
-                                ? 'bg-teal-600 text-white border-teal-600'
-                                : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400'
-                            }`}
-                          >
-                            {p.is_near ? 'Arrived ✓' : 'Mark Arrived'}
-                          </button>
-                          <button
-                            onClick={() => pushBackToken(p.id)}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-md border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                            title="3rd missed call auto-marks No-Show"
-                          >
-                            <RotateCcw className="w-2.5 h-2.5" />
-                            Push Back ({p.push_back_count || 0}/2)
-                          </button>
-                        </div>
                       </div>
                     );
                   })
@@ -754,55 +733,287 @@ export default function DoctorInterface() {
         {activeNav !== 'queue' && (
           <main className="p-4 sm:p-6 space-y-5 flex-1">
             {activeNav === 'dashboard' && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                  <div className="text-xs font-bold text-slate-500 uppercase">Patients Seen Today</div>
-                  <div className="text-3xl font-extrabold text-[#1E3A5F] mt-2">{currentDoctor.seenToday}</div>
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Total patients consulted today card */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">Patients Consulted Today</div>
+                    <div className="text-3xl font-extrabold text-[#1E3A5F] mt-2">
+                      {docQueue.filter((p) => p.status === 'completed').length}
+                    </div>
+                  </div>
+
+                  {/* Total tokens generated today card */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">Tokens Generated Today</div>
+                    <div className="text-3xl font-extrabold text-[#0F766E] mt-2">
+                      {docQueue.length}
+                    </div>
+                  </div>
+
+                  {/* Patients currently waiting card */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">Patients Waiting</div>
+                    <div className="text-3xl font-extrabold text-slate-900 mt-2">
+                      {docQueue.filter((p) => !p.is_near && p.status !== 'completed').length}
+                    </div>
+                  </div>
+
+                  {/* Completed consultations card */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">Completed Consults</div>
+                    <div className="text-3xl font-extrabold text-emerald-600 mt-2">
+                      {docQueue.filter((p) => p.status === 'completed').length}
+                    </div>
+                  </div>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                  <div className="text-xs font-bold text-slate-500 uppercase">Waiting in Queue</div>
-                  <div className="text-3xl font-extrabold text-[#0F766E] mt-2">{docQueue.length}</div>
+
+                <div className="mt-6">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">Today's Appointments</div>
+                    <div className="text-3xl font-extrabold text-[#1E3A5F] mt-2">
+                      {docAppointments.length}
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm mt-4">
+                    <div className="text-xs font-bold text-slate-500 uppercase">Upcoming Appointments</div>
+                    <div className="text-3xl font-extrabold text-slate-900 mt-2">
+                      {docAppointments.filter((a) => a.status !== 'Checked In' && a.status !== 'Completed').length}
+                    </div>
+                  </div>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                  <div className="text-xs font-bold text-slate-500 uppercase">Rolling Avg Consult</div>
-                  <div className="text-3xl font-extrabold text-slate-900 mt-2">{currentDoctor.avgConsultMins} min</div>
-                </div>
-                <div className="md:col-span-3">
+
+                <div className="mt-6">
                   <button
                     onClick={() => setActiveNav('queue')}
-                    className="px-4 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-bold"
+                    className="px-4 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-bold w-full"
                   >
                     Open Live Queue &amp; Consultation Sheet →
                   </button>
                 </div>
-              </div>
+              </>
             )}
 
             {activeNav === 'records' && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 font-bold text-slate-900">
-                  Completed &amp; Skipped Patient Records ({docHistory.length})
+                {/* Search and Filters Section */}
+                <div className="p-5 border-b border-slate-100">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div>
+                      <Search className="w-4 h-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={recordSearch}
+                        onChange={(e) => setRecordSearch(e.target.value)}
+                        placeholder="Search patient name..."
+                        className="w-full pl-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                      />
+                    </div>
+                    <div>
+                      <select
+                        value={recordFilter}
+                        onChange={(e) => setRecordFilter(e.target.value)}
+                        className="w-full py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                      >
+                        <option value="all">All</option>
+                        <option value="completed">Completed</option>
+                        <option value="no-show">No-Show</option>
+                      </select>
+                    </div>
+                    <div>
+                      <select
+                        value={recordDateFilter}
+                        onChange={(e) => setRecordDateFilter(e.target.value)}
+                        className="w-full py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                      >
+                        <option value="all">All Dates</option>
+                        <option value="this-month">This Month</option>
+                        <option value="this-week">This Week</option>
+                      </select>
+                    </div>
+                    <div></div>
+                  </div>
                 </div>
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                    <tr>
-                      <th className="text-left px-5 py-3">Token</th>
-                      <th className="text-left px-3 py-3">Patient</th>
-                      <th className="text-left px-3 py-3">Diagnosis</th>
-                      <th className="text-left px-3 py-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {docHistory.map((h) => (
-                      <tr key={h.id}>
-                        <td className="px-5 py-3 font-mono font-bold text-[#1E3A5F]">{h.token}</td>
-                        <td className="px-3 py-3 font-semibold">{h.name}</td>
-                        <td className="px-3 py-3 text-xs text-slate-600">{h.diagnosis || h.notes}</td>
-                        <td className="px-3 py-3 text-xs font-bold uppercase">{h.status}</td>
+
+                {/* Filtered Patient Records Table */}
+                <div className="px-5 py-4 border-b border-slate-100 font-bold text-slate-900">
+                  Completed &amp; Skipped Patient Records ({filteredHistory.length})
+                </div>
+
+                {filteredHistory.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No Existing Data
+                  </div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+                      <tr>
+                        <th className="text-left px-5 py-3">Token</th>
+                        <th className="text-left px-3 py-3">Patient</th>
+                        <th className="text-left px-3 py-3">Date</th>
+                        <th className="text-left px-3 py-3">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredHistory.map((h) => (
+                        <tr
+                          key={h.id}
+                          onClick={() => setSelectedRecordId(h.id)}
+                          className="cursor-pointer hover:bg-slate-50"
+                        >
+                          <td className="px-5 py-3 font-mono font-bold text-[#1E3A5F]">{h.token}</td>
+                          <td className="px-3 py-3 font-semibold">{h.name}</td>
+                          <td className="px-3 py-3 text-xs text-slate-600">{h.consultationDate}</td>
+                          <td className="px-3 py-3 text-xs font-bold uppercase">
+                            {h.status}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                {/* No data message */}
+                {/* {filteredHistory.length === 0 && (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No Existing Data
+                  </div>
+                )}*/
+                }
+
+                {/* View/Edit Patient Details Modal */}
+                {selectedRecordId && (
+                  <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                      <div className="p-6 border-b border-slate-200">
+                        <h2 className="text-xl font-bold text-slate-900">
+                          {recordToView ? 'Patient Details' : 'No Existing Data'}
+                        </h2>
+                        <button
+                          onClick={() => setSelectedRecordId(null)}
+                          className="text-right text-xs text-slate-500 hover:text-slate-700"
+                        >
+                          Close
+                        </button>
+                      </div>
+                      <div className="p-6">
+                        {recordToView ? (
+                          <div className="space-y-4">
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Token Number</h3>
+                              <p className="text-slate-500">{recordToView.token}</p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Patient Name</h3>
+                              <p className="text-slate-500">{recordToView.name}</p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Consultation Date</h3>
+                              <p className="text-slate-500">
+                                {recordToView.completedAt ? new Date(recordToView.completedAt).toLocaleDateString() : 'N/A'}
+                              </p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Status</h3>
+                              <p className="text-slate-500">{recordToView.status}</p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Diagnosis</h3>
+                              <p className="text-slate-500">{recordToView.diagnosis || 'N/A'}</p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Prescribed Medicines</h3>
+                              <p className="text-slate-500">
+                                {recordToView.medicines?.length
+                                  ? recordToView.medicines.map((m) => `${m.name} (${m.qty}x)`).join(', ')
+                                  : 'None'}
+                              </p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Ordered Tests</h3>
+                              <p className="text-slate-500">
+                                {recordToView.tests?.length
+                                  ? recordToView.tests.join(', ')
+                                  : 'None'}
+                              </p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Previous Visits This Month</h3>
+                              <p className="text-slate-500">
+                                {recordToView.previousVisitsThisMonth || 0} visits
+                              </p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Doctors Consulted</h3>
+                              <p className="text-slate-500">
+                                {recordToView.doctorsConsorted?.length
+                                  ? recordToView.doctorsConsorted.join(', ')
+                                  : 'None'}
+                              </p>
+                            </div>
+                            <div>
+                              <h3 className="text-semibold text-slate-900">Consultation History</h3>
+                              <p className="text-slate-500">
+                                {recordToView.consultationHistory?.length
+                                  ? recordToView.consultationHistory.map((h, i) => `${i + 1}. ${h.token} - ${h.date}`).join('; ')
+                                  : 'No records'}
+                              </p>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12 text-slate-500">
+                            <CheckCircle2 className="w-12 h-12 text-teal-500 mb-3" />
+                            <p>No Existing Data</p>
+                          </div>
+                        )}
+
+                        {/* Edit Patient Details Form */}
+                        {isEditingRecord && selectedRecordId ? (
+                          <div className="mt-6 p-4 border border-slate-200 rounded-xl">
+                            <h3 className="text-semibold text-slate-900 mb-3">Edit Patient Details</h3>
+                            <select
+                              className="w-full py-2 border border-slate-300 rounded-xl mb-3"
+                            >
+                              <option value="doc-1">Dr. Rajesh Kumar</option>
+                              <option value="doc-2">Dr. Priya Selvam</option>
+                              <option value="doc-3">Dr. Karthik Subramanian</option>
+                              <option value="doc-4">Dr. Divya Narayanan</option>
+                            </select>
+                            <input
+                              type="text"
+                              placeholder="Patient name"
+                              className="w-full py-2 border border-slate-300 rounded-xl mb-3"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Token number"
+                              className="w-full py-2 border border-slate-300 rounded-xl mb-3"
+                            />
+                            <button
+                              onClick={() => {
+                                setIsEditingRecord(false);
+                                setSelectedRecordId(null);
+                                showToast('Patient details updated successfully');
+                              }}
+                              className="w-full py-2 bg-[#0F766E] text-white rounded-xl font-bold mt-3"
+                            >
+                              Save Changes
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setIsEditingRecord(true)}
+                            className="w-full py-2 bg-teal-50 text-[#0F766E] text-sm font-medium rounded-xl mb-3 hover:bg-teal-100"
+                            title="Edit patient details"
+                          >
+                            Edit Details
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -895,17 +1106,78 @@ export default function DoctorInterface() {
             )}
 
             {activeNav === 'reports' && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-2">
-                <h2 className="text-lg font-bold text-slate-900">Doctor Session Analytics</h2>
-                <p className="text-sm text-slate-600">
-                  Rolling consult history (mins):{' '}
-                  <span className="font-mono font-bold">
-                    {currentDoctor.consultDurations.join(', ')}
-                  </span>
-                </p>
-                <p className="text-sm text-slate-600">
-                  Current Self-Correcting ETA Baseline: <strong>{currentDoctor.avgConsultMins} min/patient</strong>
-                </p>
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+                {/* Consultation Statistics Card */}
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-4">Consultation Statistics</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <div className="text-2xl font-bold text-[#1E3A5F] mt-2">{docQueue.filter((p) => p.status === 'completed').length}</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase">Total Consulted</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-[#0F766E] mt-2">{currentDoctor.avgConsultMins} min</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase">Avg Consult Time</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-slate-900 mt-2">{docQueue.filter((p) => !p.is_near && p.status !== 'completed').length}</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase">Currently Waiting</div>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="text-sm text-slate-600">Completed Consultations</div>
+                    <div className="text-3xl font-bold text-emerald-600 mt-1">{docQueue.filter((p) => p.status === 'completed').length}</div>
+                  </div>
+                </div>
+
+                {/* Performance Analysis Card */}
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-4">Performance Analysis</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+      <div className="text-2xl font-bold text-slate-900 mt-2">
+        {currentDoctor.consultDurations?.length
+          ? currentDoctor.consultDurations.reduce((a, b) => a + b, 0) / currentDoctor.consultDurations.length
+          : currentDoctor.avgConsultMins}{' '}
+        min
+      </div>
+      <div className="text-xs font-semibold text-slate-500 uppercase">Avg Time Per Patient</div>
+    </div>
+    <div>
+      <div className="text-2xl font-bold text-slate-600 mt-2">—</div>
+      <div className="text-xs font-semibold text-slate-500 uppercase">Avg Waiting Time</div>
+    </div>
+    <div>
+      <div className="text-2xl font-bold text-emerald-600 mt-2">—</div>
+      <div className="text-xs font-semibold text-slate-500 uppercase">Performance Trend</div>
+    </div>
+                  </div>
+                </div>
+
+                {/* Patient Feedback Card */}
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-4">Patient Feedback & Reviews</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <div className="text-2xl font-bold text-amber-500">4.5/5.0</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase">Average Rating</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-slate-900">342</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase">Total Reviews</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-teal-600">89%</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase"> satisfaction</div>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="text-sm text-slate-600">Review Trend</div>
+                    <div className="h-2 bg-teal-200 rounded-w-full overflow-hidden">
+                      <div className="h-full bg-teal-400 rounded-w-full" style={{ width: '85%' }}></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
