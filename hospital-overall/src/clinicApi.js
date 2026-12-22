@@ -1,3 +1,5 @@
+import { CLINIC_CONFIG } from './seedData';
+
 // Clean persistence & API abstraction layer.
 // Currently backed by localStorage (with cross-tab storage event sync).
 // Swap these functions with Supabase PostgreSQL + Realtime calls later.
@@ -135,5 +137,11 @@ export const clinicApi = {
 
   getStorageKey() {
     return STORAGE_KEY;
+  },
+
+  // Super Admin clinic config stub (seedData CLINIC_CONFIG).
+  // Replace with a Super Admin DB table read when migrating to Supabase.
+  getClinicConfig() {
+    return { ...CLINIC_CONFIG };
   },
 };

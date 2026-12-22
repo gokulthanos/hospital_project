@@ -146,7 +146,7 @@ export default function PharmacyCounterDashboard() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100">
+    <div className="animate-page min-h-screen flex flex-col bg-slate-100">
       {/* Top Bar */}
       <header className="no-print bg-[#0F766E] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-md">
         <div className="flex items-center gap-3">
@@ -207,7 +207,7 @@ export default function PharmacyCounterDashboard() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                   active
-                    ? 'bg-[#0F766E] text-white shadow-sm'
+                    ? 'bg-[#0F766E] text-white shadow-md'
                     : 'text-slate-600 hover:bg-teal-50 hover:text-[#0F766E]'
                 }`}
               >

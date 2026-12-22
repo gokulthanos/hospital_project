@@ -11,6 +11,7 @@ import {
   DIAGNOSTIC_TEST_OPTIONS,
   INITIAL_CLINICS,
   INITIAL_PATIENT_PROFILE,
+  CLINIC_CONFIG,
 } from './seedData';
 import { clinicApi } from './clinicApi';
 
@@ -142,7 +143,7 @@ export function ClinicProvider({ children }) {
   // Returns ordered active tokens for a doctor with live computed ETA range & NOW/NEXT badge
   const getDoctorQueueWithEta = (doctorId) => {
     const doc = data.doctors.find((d) => d.id === doctorId);
-    const avg = doc?.avgConsultMins || 8;
+    const avg = doc?.avgConsultMins || CLINIC_CONFIG.defaultAvgConsultMins || 8;
     const isPaused = doc?.status === 'Paused';
 
     const active = data.queue.filter(
@@ -258,24 +259,32 @@ export function ClinicProvider({ children }) {
     return newEntry;
   };
 
-  // Toggle Arrived (`is_near`) verification
+  // Desk arrival confirmation — sets `desk_arrived` (+timestamp),
+  // never touches the patient's own `is_near` ("On My Way") flag.
   const toggleArrived = (tokenId) => {
     setData((prev) => ({
       ...prev,
-      queue: prev.queue.map((p) =>
-        p.id === tokenId ? { ...p, is_near: !p.is_near } : p
-      ),
+      queue: prev.queue.map((p) => {
+        if (p.id !== tokenId) return p;
+        const next = !p.desk_arrived;
+        return {
+          ...p,
+          desk_arrived: next,
+          desk_arrived_at: next ? new Date().toISOString() : null,
+        };
+      }),
     }));
   };
 
-  // Push back a called / waiting patient who hasn't arrived
-  // Capped at 2 push-backs -> 3rd miss automatically marks status as 'no-show'
+  // Push back a called / waiting patient who hasn't arrived.
+  // Cap from CLINIC_CONFIG.pushBackCap (default 2) -> (cap+1)th miss = no-show.
   const pushBackToken = (tokenId) => {
     const target = data.queue.find((p) => p.id === tokenId);
     if (!target) return;
 
+    const cap = CLINIC_CONFIG.pushBackCap ?? 2;
     const newCount = (target.push_back_count || 0) + 1;
-    if (newCount >= 3) {
+    if (newCount > cap) {
       setData((prev) => {
         const updatedQueue = prev.queue.map((p) =>
           p.id === tokenId
@@ -283,7 +292,7 @@ export function ClinicProvider({ children }) {
                 ...p,
                 status: 'no-show',
                 push_back_count: newCount,
-                notes: `${p.notes ? p.notes + ' | ' : ''}Auto-marked No-Show after 3rd missed call.`,
+                notes: `${p.notes ? p.notes + ' | ' : ''}Auto-marked No-Show after ${cap} push-backs (${cap + 1}rd missed call).`,
               }
             : p
         );
@@ -296,7 +305,8 @@ export function ClinicProvider({ children }) {
             updatedQueue[nextIdx] = {
               ...updatedQueue[nextIdx],
               status: 'consulting',
-              is_near: true,
+              desk_arrived: true,
+              desk_arrived_at: updatedQueue[nextIdx].desk_arrived_at || new Date().toISOString(),
               calledAt: Date.now(),
             };
           }
@@ -304,7 +314,7 @@ export function ClinicProvider({ children }) {
         return { ...prev, queue: updatedQueue };
       });
       showToast(
-        `${target.token} (${target.name}) marked NO-SHOW after 2 push-backs (3rd miss)`,
+        `${target.token} (${target.name}) marked NO-SHOW after ${cap} push-backs (${cap + 1}rd miss)`,
         'warning'
       );
       return;
@@ -317,6 +327,8 @@ export function ClinicProvider({ children }) {
         ...target,
         status: 'waiting',
         is_near: false,
+        desk_arrived: false,
+        desk_arrived_at: null,
         push_back_count: newCount,
       };
 
@@ -353,7 +365,7 @@ export function ClinicProvider({ children }) {
     });
 
     showToast(
-      `Pushed back ${target.token} (Push-back ${newCount}/2 — 3rd miss = No-Show)`,
+      `Pushed back ${target.token} (Push-back ${newCount}/${cap} — ${cap + 1}rd miss = No-Show)`,
       'warning'
     );
   };
@@ -365,7 +377,7 @@ export function ClinicProvider({ children }) {
 
     setData((prev) => {
       const rest = prev.queue.filter((p) => p.id !== tokenId);
-      const promoted = { ...target, isEmergency: true, is_near: true, status: target.status === 'consulting' ? 'consulting' : 'waiting' };
+      const promoted = { ...target, isEmergency: true, status: target.status === 'consulting' ? 'consulting' : 'waiting' };
 
       if (target.status === 'consulting') {
         return { ...prev, queue: prev.queue.map((p) => (p.id === tokenId ? promoted : p)) };
@@ -1010,17 +1022,51 @@ export function ClinicProvider({ children }) {
     return created;
   };
 
-  const patientMarkArrived = () => {
+  // "On My Way": patient-declared near flag only (boolean, never GPS).
+  const patientMarkOnMyWay = () => {
+    const token = data.activePatientToken;
+    if (!token) return;
+    setData((prev) => ({
+      ...prev,
+      queue: prev.queue.map((p) =>
+        p.token === token ? { ...p, is_near: true } : p
+      ),
+    }));
+    showToast(`On your way — Token ${token} marked ON MY WAY`);
+  };
+
+  // "I'm Here": patient at the desk. Sets desk_arrived (+ timestamp);
+  // the desk/Admin toggleArrived writes the same fields.
+  const patientMarkImHere = () => {
     const token = data.activePatientToken;
     if (!token) return;
     setData((prev) => ({
       ...prev,
       patientMilestoneStep: Math.max(prev.patientMilestoneStep || 0, 1),
       queue: prev.queue.map((p) =>
-        p.token === token ? { ...p, is_near: true } : p
+        p.token === token
+          ? { ...p, desk_arrived: true, desk_arrived_at: new Date().toISOString() }
+          : p
       ),
     }));
     showToast(`Checked in — Token ${token} marked ARRIVED`);
+  };
+
+  // Back-compat alias (older callers): "I'm Here" semantics.
+  const patientMarkArrived = patientMarkImHere;
+
+  // Patient-confirmed travel estimate (mins) stored on the active token
+  // for the travel-aware leave-by alert. No GPS/Maps API involved.
+  const setTravelMinutes = (mins) => {
+    const token = data.activePatientToken;
+    if (!token) return;
+    const travelMinutes = Math.max(0, Number(mins) || 0);
+    setData((prev) => ({
+      ...prev,
+      queue: prev.queue.map((p) =>
+        p.token === token ? { ...p, travelMinutes } : p
+      ),
+    }));
   };
 
   const wipePatientData = () => {
@@ -1129,6 +1175,9 @@ export function ClinicProvider({ children }) {
         updatePatientProfile,
         joinPatientQueue,
         patientMarkArrived,
+        patientMarkOnMyWay,
+        patientMarkImHere,
+        setTravelMinutes,
         wipePatientData,
         resetDemoData,
       }}

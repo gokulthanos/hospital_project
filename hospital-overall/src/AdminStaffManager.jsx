@@ -574,6 +574,7 @@ export default function AdminStaffManager() {
                 <option value="admin">Hospital Admin (/admin)</option>
                 <option value="doctor">Doctor (/doctor)</option>
                 <option value="pharmacy">Pharmacy Counter Admin (/pharmacy)</option>
+                <option value="lab">Lab / Front Desk (/lab-desk)</option>
               </select>
               {accForm.role === 'doctor' && (
                 <select

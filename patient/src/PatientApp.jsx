@@ -24,6 +24,7 @@ export default function PatientApp({ standalone = false }) {
   const [isEntered, setIsEntered] = useState(false);
   const [activeTab, setActiveTab] = useState('search');
   const [preselectClinicId, setPreselectClinicId] = useState(null);
+  const [preselectDoctorId, setPreselectDoctorId] = useState(null);
 
   const lang = patientProfile.language || 'en';
   const t = PATIENT_TRANSLATIONS[lang];
@@ -32,8 +33,9 @@ export default function PatientApp({ standalone = false }) {
     updatePatientProfile({ language: lang === 'en' ? 'ta' : 'en' });
   };
 
-  const handleRebookClinic = (clinicId) => {
+  const handleRebookClinic = (clinicId, doctorId) => {
     setPreselectClinicId(clinicId);
+    setPreselectDoctorId(doctorId || null);
     setActiveTab('search');
   };
 
@@ -117,19 +119,23 @@ export default function PatientApp({ standalone = false }) {
         <PatientLogin onEntered={() => setIsEntered(true)} />
       ) : (
         <>
-          <main className="flex-1 max-w-6xl w-full mx-auto pb-24 md:pb-10">
+          <main className="animate-page flex-1 max-w-6xl w-full mx-auto pb-24 md:pb-10">
             {activeTab === 'search' && (
               <SearchMapTab
                 t={t}
                 lang={lang}
                 preselectClinicId={preselectClinicId}
-                onClearPreselect={() => setPreselectClinicId(null)}
+                preselectDoctorId={preselectDoctorId}
+                onClearPreselect={() => {
+                  setPreselectClinicId(null);
+                  setPreselectDoctorId(null);
+                }}
                 onJoinedQueue={() => setActiveTab('queue')}
               />
             )}
             {activeTab === 'queue' && <MyQueueTab t={t} lang={lang} />}
             {activeTab === 'milestones' && <MilestonesTab t={t} />}
-            {activeTab === 'rx' && <PrescriptionsTab t={t} />}
+            {activeTab === 'rx' && <PrescriptionsTab t={t} onRebook={handleRebookClinic} />}
             {activeTab === 'labs' && <LabReportsTab t={t} />}
             {activeTab === 'profile' && (
               <ProfileTab t={t} onRebookClinic={handleRebookClinic} />
@@ -145,7 +151,7 @@ export default function PatientApp({ standalone = false }) {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all ${
-                    active ? 'text-emerald-700' : 'text-slate-500 hover:text-emerald-700'
+                    active ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500 hover:text-emerald-700'
                   }`}
                 >
                   <div className="relative">

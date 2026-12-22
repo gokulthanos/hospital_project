@@ -10,7 +10,7 @@ function ToastBanner() {
   if (!toast) return null
   const isWarning = toast.tone === 'warning'
   return (
-    <div className="no-print fixed bottom-20 md:bottom-5 right-4 z-[120] max-w-sm">
+    <div className="animate-toast no-print fixed bottom-20 md:bottom-5 right-4 z-[120] max-w-sm">
       <div
         className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold ${
           isWarning

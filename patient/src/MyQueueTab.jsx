@@ -20,7 +20,9 @@ export default function MyQueueTab({ t, lang }) {
     labOrders,
     activePatientToken,
     patientClinicId,
-    patientMarkArrived,
+    patientMarkOnMyWay,
+    patientMarkImHere,
+    setTravelMinutes,
     patientProfile,
     getDoctorQueueWithEta,
   } = useClinic();
@@ -48,7 +50,25 @@ export default function MyQueueTab({ t, lang }) {
   const liveItem = ordered.find((x) => x.token === activePatientToken);
   const peopleAhead = liveItem ? liveItem.position : 0;
   const etaRange = liveItem ? liveItem.etaRange : '—';
-  const isArrived = !!myEntry?.is_near;
+  const isNear = !!myEntry?.is_near;
+  const deskArrived = !!myEntry?.desk_arrived;
+
+  // Travel-aware leave-by: patient-confirmed travel estimate stored on
+  // the token (no Maps API). leaveBy = now + max(0, ETA - travel).
+  const etaMinutes =
+    liveItem?.etaMins != null
+      ? liveItem.etaMins
+      : (() => {
+          const m = String(etaRange).match(/\d+/);
+          return m ? Number(m[0]) : 0;
+        })();
+  const travelMinutes = myEntry?.travelMinutes ?? clinic.travelMins ?? 15;
+  const leaveBy = new Date(Date.now() + Math.max(0, etaMinutes - travelMinutes) * 60000);
+  const leaveByLabel = leaveBy.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
 
   return (
     <div className="p-4 sm:p-6 space-y-5 max-w-6xl mx-auto">
@@ -92,21 +112,39 @@ export default function MyQueueTab({ t, lang }) {
             </div>
           </div>
           <div className="md:col-span-4 space-y-3">
-            <button
-              onClick={patientMarkArrived}
-              className={`w-full py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-colors ${
-                isArrived
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
-              }`}
-            >
-              <CheckCircle2 className="w-5 h-5" />
-              <span>{isArrived ? t.arrivedConfirmed : t.onMyWayImHere}</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={patientMarkOnMyWay}
+                disabled={deskArrived}
+                className={`py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-colors ${
+                  deskArrived
+                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : isNear
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                }`}
+              >
+                <Car className="w-5 h-5" />
+                <span>{isNear ? `${t.onMyWay} ✓` : t.onMyWay}</span>
+              </button>
+              <button
+                onClick={patientMarkImHere}
+                className={`py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-colors ${
+                  deskArrived
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+                }`}
+              >
+                <CheckCircle2 className="w-5 h-5" />
+                <span>{deskArrived ? t.arrivedConfirmed : t.imHere}</span>
+              </button>
+            </div>
             <p className="text-[11px] text-slate-500 text-center">
-              {isArrived
-                ? 'Arrival recorded. Confirmation syncs from the hospital desk.'
-                : 'Tap I\'m Here on arrival — the hospital desk confirms it.'}
+              {deskArrived
+                ? 'Arrival confirmed at the desk.'
+                : isNear
+                ? 'You are marked ON MY WAY. Tap I\'m Here when you reach the clinic.'
+                : 'Tap On My Way when you leave, and I\'m Here when you reach the clinic.'}
             </p>
             <a
               href={clinic.mapsUrl}
@@ -121,14 +159,59 @@ export default function MyQueueTab({ t, lang }) {
           </div>
         </div>
 
-        <div className="mt-4 bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
-            <Car className="w-5 h-5" />
+        {/* Travel-aware leave-by alert (patient-confirmed estimate, no Maps API) */}
+        <div
+          className={`mt-4 rounded-2xl p-4 border ${
+            etaMinutes > travelMinutes
+              ? 'bg-emerald-50 border-emerald-100'
+              : 'bg-amber-50 border-amber-300'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+              <Car className="w-5 h-5" />
+            </div>
+            <div className="text-sm flex-1 min-w-[180px]">
+              {etaMinutes > travelMinutes ? (
+                <>
+                  <div className="font-extrabold text-emerald-900">
+                    {t.leaveHomeBy} {leaveByLabel} ({t.travelBasedOn} ~{travelMinutes} min)
+                  </div>
+                  <div className="text-xs text-emerald-700 mt-0.5">
+                    {t.leaveHomeDesc} {patientProfile.area} · ETA {etaRange}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="font-extrabold text-amber-900">{t.leaveNow}</div>
+                  <div className="text-xs text-amber-800 mt-0.5">
+                    {t.leaveNowSub} · {t.travelBasedOn} ~{travelMinutes} min · ETA {etaRange}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-          <div className="text-sm">
-            <div className="font-extrabold text-emerald-900">{t.leaveHomeBy} — {clinic.travelMins} min drive</div>
-            <div className="text-xs text-emerald-700 mt-0.5">
-              {t.leaveHomeDesc} {patientProfile.area}
+          <div className="mt-3">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1.5">
+              {t.travelTimeLabel}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[10, 15, 20, 30].map((mins) => (
+                <button
+                  key={mins}
+                  onClick={() => setTravelMinutes(mins)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                    travelMinutes === mins
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'
+                  }`}
+                >
+                  {mins} min
+                </button>
+              ))}
+              <span className="text-[11px] text-slate-500 self-center ml-1">
+                {t.travelBasedOn} {clinic.travelMins} min drive · {patientProfile.area}
+              </span>
             </div>
           </div>
         </div>

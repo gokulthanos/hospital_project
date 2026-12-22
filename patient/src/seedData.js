@@ -13,6 +13,16 @@ export const CLINIC_INFO = {
   dateLabel: new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
 };
 
+// Super Admin clinic configuration stub (mirrors hospital-overall).
+// Move to a Super Admin database table when migrating to Supabase.
+export const CLINIC_CONFIG = {
+  clinicId: 'cauvery-clinic',
+  clinicName: 'Cauvery Clinic',
+  area: 'Saravanampatti, Coimbatore',
+  pushBackCap: 2,
+  defaultAvgConsultMins: 8,
+};
+
 export const DEMO_USERS = [
   {
     id: 'user-admin',
@@ -942,6 +952,14 @@ export const PATIENT_TRANSLATIONS = {
     liveEta: 'Live ETA',
     leaveHomeBy: 'Leave home by',
     leaveHomeDesc: 'Travel-aware alert from',
+    travelTimeLabel: 'Your travel time',
+    travelBasedOn: 'based on',
+    leaveNow: 'Leave now!',
+    leaveNowSub: 'Your turn is coming up soon.',
+    onMyWay: 'On My Way',
+    imHere: "I'm Here",
+    followUpTitle: 'Follow-up Reminder',
+    followUpDue: 'Follow-up due',
     onMyWayImHere: "ON MY WAY / I'M HERE",
     arrivedConfirmed: "CHECKED IN — MARKED ARRIVED ✓",
     milestoneTitle: 'Live Visit Progress',
@@ -996,6 +1014,14 @@ export const PATIENT_TRANSLATIONS = {
     liveEta: 'மதிப்பிட்ட நேரம்',
     leaveHomeBy: 'புறப்பட வேண்டிய நேரம்',
     leaveHomeDesc: 'பயண நேரத்துடன் —',
+    travelTimeLabel: 'உங்கள் பயண நேரம்',
+    travelBasedOn: 'அடிப்படையில்',
+    leaveNow: 'இப்போதே புறப்படுங்கள்!',
+    leaveNowSub: 'உங்கள் முறை விரைவில் வருகிறது.',
+    onMyWay: 'வழியில் இருக்கிறேன்',
+    imHere: 'நான் இங்கே இருக்கிறேன்',
+    followUpTitle: 'பின்தொடர் நினைவூட்டல்',
+    followUpDue: 'பின்தொடர் தேதி',
     onMyWayImHere: 'புறப்படுகிறேன் / வந்துவிட்டேன்',
     arrivedConfirmed: 'வருகை பதிவு செய்யப்பட்டது ✓',
     milestoneTitle: 'நேரடி வருகை நிலை',

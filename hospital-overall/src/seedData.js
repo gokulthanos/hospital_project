@@ -13,6 +13,19 @@ export const CLINIC_INFO = {
   dateLabel: new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
 };
 
+// Super Admin clinic configuration stub.
+// Single source for clinic-level rules; move this object to a
+// Super Admin database table when migrating to Supabase.
+// pushBackCap: number of allowed push-backs before auto No-Show
+// (cap 2 -> the 3rd miss automatically marks the token no-show).
+export const CLINIC_CONFIG = {
+  clinicId: 'cauvery-clinic',
+  clinicName: 'Cauvery Clinic',
+  area: 'Saravanampatti, Coimbatore',
+  pushBackCap: 2,
+  defaultAvgConsultMins: 8,
+};
+
 export const DEMO_USERS = [
   {
     id: 'user-admin',
@@ -47,6 +60,17 @@ export const DEMO_USERS = [
     email: 'anbu@cauveryclinic.in',
     password: 'rx',
     route: '/pharmacy',
+  },
+  {
+    id: 'user-lab',
+    role: 'lab',
+    label: 'Lab / Front Desk',
+    sublabel: 'Lab Desk — Diagnostics & Front Desk',
+    name: 'Lab Desk',
+    title: 'Lab / Front Desk',
+    email: 'lab@cauveryclinic.in',
+    password: 'lab',
+    route: '/lab-desk',
   },
 ];
 
@@ -101,6 +125,19 @@ export const INITIAL_STAFF_ACCOUNTS = [
     doctorId: null,
     active: true,
     lastLogin: '21 Dec 2026, 08:05 AM',
+    updatedAt: '21 Dec 2026',
+  },
+  {
+    id: 'user-lab',
+    staffId: 'st-8',
+    name: 'Lab Desk',
+    title: 'Lab / Front Desk',
+    email: 'lab@cauveryclinic.in',
+    password: 'lab',
+    role: 'lab',
+    doctorId: null,
+    active: true,
+    lastLogin: 'Never',
     updatedAt: '21 Dec 2026',
   },
 ];

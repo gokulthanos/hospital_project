@@ -1,7 +1,9 @@
 // Derive visit milestones from real clinic records (queue entry,
 // prescription and lab orders). Nothing is marked done unless the
 // corresponding record actually reflects it:
-// - Arrived: queue entry `is_near` (toggled/confirmed at the hospital desk)
+// - Arrived: queue entry `desk_arrived` (patient "I'm Here" at the desk,
+//   or Admin/Doctor desk confirmation) — NOT the patient's `is_near`
+//   "On My Way" flag, which only shows as a note on stage 1.
 // - With Doctor: entry status === 'consulting'
 // - Consultation Completed: entry status === 'completed'
 // - Prescription Created: a prescription exists for the token with items/tests
@@ -28,7 +30,8 @@ export function deriveMilestones(entry, prescriptions = [], labOrders = []) {
   const hasMeds = !!(rx && (rx.items?.length > 0));
   const hasLabs = labs.length > 0 || !!(rx && rx.testsOrdered?.length > 0);
 
-  const arrived = entry.status === 'consulting' || entry.status === 'completed' || !!entry.is_near;
+  const arrived =
+    entry.status === 'consulting' || entry.status === 'completed' || !!entry.desk_arrived;
   const withDoctor = entry.status === 'consulting';
   const consultDone = entry.status === 'completed';
   const prescriptionCreated = consultDone && !!rx && (hasMeds || hasLabs);
@@ -68,8 +71,14 @@ export function deriveMilestones(entry, prescriptions = [], labOrders = []) {
   ];
 
   const notes = [
-    `${entry.doctorName || 'Doctor'} · Token ${entry.token}`,
-    arrived ? 'Arrival confirmed' : 'Waiting for hospital desk confirmation',
+    `${entry.doctorName || 'Doctor'} · Token ${entry.token}${entry.is_near && !entry.desk_arrived ? ' · On my way' : ''}`,
+    arrived
+      ? entry.desk_arrived_at
+        ? `Desk confirmed · ${new Date(entry.desk_arrived_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`
+        : 'Arrival confirmed'
+      : entry.is_near
+      ? 'On my way — waiting for desk confirmation'
+      : 'Waiting for hospital desk confirmation',
     withDoctor ? 'Consultation in progress' : consultDone ? 'Completed' : '',
     consultDone ? 'Completed' : '',
     prescriptionCreated ? 'Prescription created by doctor' : consultDone ? 'No prescription created' : '',

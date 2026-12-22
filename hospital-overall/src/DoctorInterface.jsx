@@ -232,7 +232,7 @@ export default function DoctorInterface() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 active
-                  ? 'bg-[#0F766E] text-white shadow-sm'
+                  ? 'bg-[#0F766E] text-white shadow-md'
                   : 'text-slate-300 hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -266,7 +266,7 @@ export default function DoctorInterface() {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-100">
+    <div className="animate-page min-h-screen flex bg-slate-100">
       {/* Shared datalist for Pharmacy inventory autocomplete */}
       <datalist id="pharmacy-med-list">
         {inventory.map((inv) => (
@@ -416,9 +416,13 @@ export default function DoctorInterface() {
                               </span>
                             )}
                           </div>
-                          {p.is_near ? (
+                          {p.desk_arrived ? (
                             <span className="text-[10px] font-bold bg-teal-100 text-[#0F766E] px-2 py-0.5 rounded-full">
                               ARRIVED
+                            </span>
+                          ) : p.is_near ? (
+                            <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                              ON MY WAY
                             </span>
                           ) : (
                             <span className="text-[10px] font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
@@ -481,7 +485,11 @@ export default function DoctorInterface() {
                         </div>
                       </div>
                       <span className="self-start sm:self-center text-xs font-bold bg-teal-400/20 border border-teal-300/40 text-teal-100 px-3 py-1 rounded-full">
-                        {selectedPatient.is_near ? 'Arrived at Clinic' : 'Waiting / En Route'}
+                        {selectedPatient.desk_arrived
+                          ? 'Arrived at Clinic'
+                          : selectedPatient.is_near
+                          ? 'On My Way'
+                          : 'Waiting / En Route'}
                       </span>
                     </div>
 

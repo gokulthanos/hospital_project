@@ -40,6 +40,14 @@ test('no prescription is invented when doctor prescribed nothing', () => {
   assert.match(s[4].note, /No prescription/);
 });
 
+test('is_near (On My Way) alone does NOT complete Arrived; desk_arrived does', () => {
+  const onMyWay = deriveMilestones(entry({ is_near: true, desk_arrived: false }), [], []);
+  assert.notEqual(onMyWay[1].state, 'done');
+  assert.match(onMyWay[1].note, /waiting for desk confirmation/);
+  const atDesk = deriveMilestones(entry({ is_near: true, desk_arrived: true, desk_arrived_at: '2026-12-22T10:05:00.000Z' }), [], []);
+  assert.equal(atDesk[1].state, 'done');
+});
+
 test('previous visits filter by patient and exclude active token', () => {
   const queue = [
     entry({ id: '1', token: '#1', name: 'Vignesh K.', phone: '+91 98422 11409', status: 'completed' }),
