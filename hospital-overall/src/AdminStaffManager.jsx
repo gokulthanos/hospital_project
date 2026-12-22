@@ -15,6 +15,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
+import { formatIndianPhone, isValidIndianMobile } from './phone';
 
 const ROLE_BADGE = {
   admin: 'bg-blue-50 text-[#1E40AF] border-blue-200',
@@ -36,6 +37,7 @@ export default function AdminStaffManager() {
     resetStaffPassword,
     toggleStaffAccountActive,
     deleteStaffAccount,
+    showToast,
   } = useClinic();
 
   const isAdmin = authUser?.role === 'admin';
@@ -105,6 +107,10 @@ export default function AdminStaffManager() {
   const saveStaffForm = (e) => {
     e.preventDefault();
     if (!staffForm.name.trim() || !staffForm.role.trim()) return;
+    if (staffForm.phone.trim() && !isValidIndianMobile(staffForm.phone)) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9).', 'warning');
+      return;
+    }
     if (staffModal.mode === 'add') {
       addStaffMember(staffForm);
     } else {
@@ -483,9 +489,10 @@ export default function AdminStaffManager() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <input
-                  placeholder="Phone"
+                  type="tel" inputMode="tel" autoComplete="tel"
+                  placeholder="+91 98422 XXXXX"
                   value={staffForm.phone}
-                  onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })}
+                  onChange={(e) => setStaffForm({ ...staffForm, phone: formatIndianPhone(e.target.value) })}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
                 />
                 <select
@@ -574,7 +581,6 @@ export default function AdminStaffManager() {
                 <option value="admin">Hospital Admin (/admin)</option>
                 <option value="doctor">Doctor (/doctor)</option>
                 <option value="pharmacy">Pharmacy Counter Admin (/pharmacy)</option>
-                <option value="lab">Lab / Front Desk (/lab-desk)</option>
               </select>
               {accForm.role === 'doctor' && (
                 <select

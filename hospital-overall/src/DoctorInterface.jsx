@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { CLINIC_INFO, DIAGNOSTIC_TEST_OPTIONS } from './seedData';
+import { formatIndianPhone, isValidIndianMobile } from './phone';
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -150,6 +151,10 @@ export default function DoctorInterface() {
   const handleAddEmergency = (e) => {
     e.preventDefault();
     if (!emgForm.name.trim()) return;
+    if (emgForm.phone.trim() && !isValidIndianMobile(emgForm.phone)) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9), or leave it blank.', 'warning');
+      return;
+    }
     const added = addToken({
       name: emgForm.name,
       age: emgForm.age || 45,
@@ -1242,9 +1247,10 @@ export default function DoctorInterface() {
                 </select>
               </div>
               <input
-                placeholder="Mobile Number"
+                type="tel" inputMode="tel" autoComplete="tel"
+                placeholder="+91 98422 XXXXX"
                 value={emgForm.phone}
-                onChange={(e) => setEmgForm({ ...emgForm, phone: e.target.value })}
+                onChange={(e) => setEmgForm({ ...emgForm, phone: formatIndianPhone(e.target.value) })}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
               />
               <input

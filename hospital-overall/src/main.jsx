@@ -8,14 +8,12 @@ import HospitalAdminDashboard from './HospitalAdminDashboard'
 import DoctorInterface from './DoctorInterface'
 import PharmacyCounterDashboard from './PharmacyCounterDashboard'
 import HallTokenDisplay from './HallTokenDisplay'
-import LabDeskWorkspace from './LabDeskWorkspace'
 import './index.css'
 
 const ROLE_HOME = {
   admin: '/admin',
   doctor: '/doctor',
   pharmacy: '/pharmacy',
-  lab: '/lab-desk',
 }
 
 function ToastBanner() {
@@ -67,7 +65,6 @@ export default function App() {
           <Route path="/admin" element={<ProtectedRoute allowedRole="admin"><HospitalAdminDashboard /></ProtectedRoute>} />
           <Route path="/doctor" element={<ProtectedRoute allowedRole="doctor"><DoctorInterface /></ProtectedRoute>} />
           <Route path="/pharmacy" element={<ProtectedRoute allowedRole="pharmacy"><PharmacyCounterDashboard /></ProtectedRoute>} />
-          <Route path="/lab-desk" element={<ProtectedRoute allowedRole="lab"><LabDeskWorkspace /></ProtectedRoute>} />
           <Route path="/hall-display" element={<HallTokenDisplay />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

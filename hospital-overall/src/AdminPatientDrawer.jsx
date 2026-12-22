@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { X, User, Phone, Pill, FlaskConical, Save, Pencil, Eye } from 'lucide-react';
 import { useClinic } from './ClinicContext';
+import { formatIndianPhone, isValidIndianMobile } from './phone';
 
 export default function AdminPatientDrawer({ patient, mode, onClose, onSwitchMode }) {
-  const { prescriptions, labOrders, updatePatientRecord } = useClinic();
+  const { prescriptions, labOrders, updatePatientRecord, showToast } = useClinic();
   const [form, setForm] = useState({
     name: '',
     age: '',
@@ -37,6 +38,10 @@ export default function AdminPatientDrawer({ patient, mode, onClose, onSwitchMod
 
   const handleSave = (e) => {
     e.preventDefault();
+    if (form.phone.trim() && !isValidIndianMobile(form.phone)) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9).', 'warning');
+      return;
+    }
     updatePatientRecord(patient.id, {
       ...form,
       age: Number(form.age) || patient.age,
@@ -194,7 +199,7 @@ export default function AdminPatientDrawer({ patient, mode, onClose, onSwitchMod
                   <label className="text-xs font-semibold text-slate-700 block mb-1">Age</label>
                   <input
                     type="number"
-                    min="0"
+                    min="1"
                     max="120"
                     value={form.age}
                     onChange={(e) => setForm({ ...form, age: e.target.value })}
@@ -218,8 +223,9 @@ export default function AdminPatientDrawer({ patient, mode, onClose, onSwitchMod
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">Mobile</label>
                   <input
+                    type="tel" inputMode="tel" autoComplete="tel"
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    onChange={(e) => setForm({ ...form, phone: formatIndianPhone(e.target.value) })}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
                   />
                 </div>

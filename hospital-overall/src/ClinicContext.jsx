@@ -14,6 +14,7 @@ import {
   CLINIC_CONFIG,
 } from './seedData';
 import { clinicApi } from './clinicApi';
+import { isValidIndianMobile } from './phone';
 
 const ClinicContext = createContext(null);
 
@@ -785,6 +786,9 @@ export function ClinicProvider({ children }) {
     if (!docInput.name?.trim() || !docInput.qualification?.trim() || !docInput.specialty?.trim() || !docInput.cabin?.trim()) {
       return { ok: false, error: 'Name, qualification, specialty, and cabin are required.' };
     }
+    if (docInput.phone?.trim() && !isValidIndianMobile(docInput.phone)) {
+      return { ok: false, error: 'Phone must be a valid 10-digit mobile number with +91 (starting 6–9).' };
+    }
     if (!prefix || prefix.length > 3) {
       return { ok: false, error: 'Token prefix must be 1–3 characters (e.g. #, D, EN).' };
     }
@@ -830,6 +834,9 @@ export function ClinicProvider({ children }) {
     const fee = Number(docInput.fee);
     if (!docInput.name?.trim() || !docInput.qualification?.trim() || !docInput.specialty?.trim() || !docInput.cabin?.trim()) {
       return { ok: false, error: 'Name, qualification, specialty, and cabin are required.' };
+    }
+    if (docInput.phone?.trim() && !isValidIndianMobile(docInput.phone)) {
+      return { ok: false, error: 'Phone must be a valid 10-digit mobile number with +91 (starting 6–9).' };
     }
     if (!prefix || prefix.length > 3) {
       return { ok: false, error: 'Token prefix must be 1–3 characters.' };
@@ -945,7 +952,7 @@ export function ClinicProvider({ children }) {
       id: `acc-${Date.now()}`,
       staffId: acc.staffId || null,
       name: acc.name.trim(),
-      title: acc.title?.trim() || (acc.role === 'admin' ? 'Hospital Admin' : acc.role === 'doctor' ? 'Doctor' : acc.role === 'lab' ? 'Lab / Front Desk' : 'Pharmacy Counter Admin'),
+      title: acc.title?.trim() || (acc.role === 'admin' ? 'Hospital Admin' : acc.role === 'doctor' ? 'Doctor' : 'Pharmacy Counter Admin'),
       email,
       password: acc.password,
       role: acc.role || 'pharmacy',

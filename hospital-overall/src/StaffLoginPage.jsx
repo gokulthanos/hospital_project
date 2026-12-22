@@ -13,7 +13,6 @@ import {
   Clock,
   Activity,
   Tv2,
-  FlaskConical,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { CLINIC_INFO, DEMO_USERS } from './seedData';
@@ -33,11 +32,6 @@ const ROLE_META = {
     icon: Pill,
     pillActive: 'border-emerald-700 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-100',
     dot: 'bg-emerald-600',
-  },
-  lab: {
-    icon: FlaskConical,
-    pillActive: 'border-teal-700 bg-teal-50 text-[#0F766E] ring-2 ring-teal-100',
-    dot: 'bg-[#0F766E]',
   },
 };
 
@@ -75,7 +69,7 @@ export default function StaffLoginPage() {
         showToast('Incorrect password. Please check your credentials.', 'warning');
         return;
       }
-      const routeMap = { admin: '/admin', doctor: '/doctor', pharmacy: '/pharmacy', lab: '/lab-desk' };
+      const routeMap = { admin: '/admin', doctor: '/doctor', pharmacy: '/pharmacy' };
       login({
         id: liveMatch.id,
         role: liveMatch.role,

@@ -30,7 +30,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <div className="space-y-4">
           {/* Patient Info Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div className="bg-gradient-to-br from-white to-emerald-50 rounded-3xl border border-emerald-100 p-5 shadow-sm flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-[#059669] text-white text-xl font-extrabold flex items-center justify-center shrink-0">
               {patientProfile.name
                 .split(' ')
