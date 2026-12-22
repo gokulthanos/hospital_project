@@ -74,6 +74,93 @@ button {
   }
 }
 
+/* Clinic map markers — delivery-app style pills (Leaflet divIcon).
+   Pill shows wait time + short clinic name, like food-app price pills. */
+.clinic-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 64px;
+  height: 30px;
+  justify-content: center;
+  background: #ffffff;
+  border: 2px solid #059669;
+  border-radius: 9999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  font-family: Inter, system-ui, sans-serif;
+  transition: transform 0.15s ease;
+}
+.clinic-pill:hover {
+  transform: scale(1.08);
+}
+.clinic-pill-wait {
+  font-size: 11px;
+  font-weight: 800;
+  color: #047857;
+  line-height: 1;
+}
+.clinic-pill-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1;
+  white-space: nowrap;
+}
+.clinic-pill-active {
+  background: #059669;
+  animation: clinicPulse 1.2s ease-out infinite;
+}
+.clinic-pill-active .clinic-pill-wait,
+.clinic-pill-active .clinic-pill-name {
+  color: #ffffff;
+}
+@keyframes clinicPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 16px rgba(5, 150, 105, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
+  }
+}
+/* "You are here" dot */
+.me-pin {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.me-pin-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.55);
+  animation: mePulse 1.6s ease-out infinite;
+}
+@keyframes mePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 16px rgba(37, 99, 235, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clinic-pill-active,
+  .me-pin-dot {
+    animation: none;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

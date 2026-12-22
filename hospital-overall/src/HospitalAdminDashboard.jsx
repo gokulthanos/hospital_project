@@ -41,6 +41,7 @@ import {
 import { useClinic } from './ClinicContext';
 import { clinicApi } from './clinicApi';
 import { CLINIC_INFO, WAIT_TIME_TREND, CLINIC_CONFIG } from './seedData';
+import { formatIndianPhone, isValidIndianMobile } from './phone';
 import AdminStaffManager from './AdminStaffManager';
 import AdminPatientDrawer from './AdminPatientDrawer';
 import AdminDoctorManager from './AdminDoctorManager';
@@ -155,6 +156,10 @@ export default function HospitalAdminDashboard() {
       showToast('Enter patient name and mobile number', 'warning');
       return;
     }
+    if (!isValidIndianMobile(walkIn.phone)) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9).', 'warning');
+      return;
+    }
     const created = addToken({
       name: walkIn.name,
       age: walkIn.age || 35,
@@ -201,6 +206,10 @@ export default function HospitalAdminDashboard() {
   const handleBookAppointment = (e) => {
     e.preventDefault();
     if (!aptForm.patientName.trim()) return;
+    if (aptForm.phone.trim() && !isValidIndianMobile(aptForm.phone)) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9), or leave it blank.', 'warning');
+      return;
+    }
     addAppointment(aptForm);
     setAptForm({ ...aptForm, patientName: '', phone: '' });
   };
@@ -211,6 +220,10 @@ export default function HospitalAdminDashboard() {
   const updatePatientProfileHandler = (e) => {
     e.preventDefault();
     const { name, age, gender, phone, bloodGroup, area, language } = patientUpdate;
+    if (phone.trim() && !isValidIndianMobile(phone)) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9).', 'warning');
+      return;
+    }
     updatePatientProfile({ name: name.trim() || 'Guest Patient', age: Number(age) || 30, gender: gender || 'Male', phone: phone.trim() || '+91 98422 00000', bloodGroup: bloodGroup || 'O+', area: area || 'Saravanampatti', language: language === 'ta' ? 'ta' : 'en' });
     showToast('Patient profile updated successfully');
     setPatientUpdate({
@@ -685,7 +698,7 @@ export default function HospitalAdminDashboard() {
                         <label className="text-xs font-semibold text-slate-700 block mb-1">Age</label>
                         <input
                           type="number"
-                          min="0"
+                          min="1"
                           max="120"
                           placeholder="45"
                           value={walkIn.age}
@@ -710,11 +723,11 @@ export default function HospitalAdminDashboard() {
                           Mobile Number *
                         </label>
                         <input
-                          type="tel"
+                          type="tel" inputMode="tel" autoComplete="tel"
                           required
                           placeholder="+91 98422 XXXXX"
                           value={walkIn.phone}
-                          onChange={(e) => setWalkIn({ ...walkIn, phone: e.target.value })}
+                          onChange={(e) => setWalkIn({ ...walkIn, phone: formatIndianPhone(e.target.value) })}
                           className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
                         />
                       </div>
@@ -809,7 +822,7 @@ export default function HospitalAdminDashboard() {
                           <label className="text-xs font-semibold text-slate-700 block mb-1">Age</label>
                           <input
                             type="number"
-                            min="0"
+                            min="1"
                             max="120"
                             value={patientUpdate.age}
                             onChange={(e) =>
@@ -836,11 +849,11 @@ export default function HospitalAdminDashboard() {
                       <div>
                         <label className="text-xs font-semibold text-slate-700 block mb-1">Mobile Number *</label>
                         <input
-                          type="tel"
+                          type="tel" inputMode="tel" autoComplete="tel"
                           required
                           value={patientUpdate.phone}
                           onChange={(e) =>
-                            setPatientUpdate({ ...patientUpdate, phone: e.target.value })
+                            setPatientUpdate({ ...patientUpdate, phone: formatIndianPhone(e.target.value) })
                           }
                           placeholder="+91 98422 XXXXX"
                           className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
@@ -1219,7 +1232,7 @@ export default function HospitalAdminDashboard() {
                   <input
                     placeholder="Mobile Number"
                     value={aptForm.phone}
-                    onChange={(e) => setAptForm({ ...aptForm, phone: e.target.value })}
+                    onChange={(e) => setAptForm({ ...aptForm, phone: formatIndianPhone(e.target.value) })}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
                   />
                   <input
@@ -1335,7 +1348,6 @@ export default function HospitalAdminDashboard() {
                   </div>
                 </div>
               </div>
-              <AdminBillingStats />
             </div>
           )}
 

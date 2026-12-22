@@ -23,7 +23,7 @@ export default function LabReportsTab({ t }) {
           return (
             <div
               key={report.id}
-              className="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2.5"
+              className="bg-white rounded-3xl border border-emerald-100 p-4 shadow-sm space-y-2.5 transition-all hover:shadow-md hover:-translate-y-0.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-3">
@@ -69,7 +69,7 @@ export default function LabReportsTab({ t }) {
           <div className="text-xs text-slate-600">7:30 AM – 8:00 PM (Mon–Sat)</div>
         </div>
         <a
-          href={`tel:${CLINIC_INFO.labHelpdesk}`}
+          href={`tel:${CLINIC_INFO.labHelpdesk.replace(/\s/g, '')}`}
           className="w-12 h-12 rounded-full bg-[#059669] text-white flex items-center justify-center shadow"
           aria-label="Call Lab Helpdesk"
         >

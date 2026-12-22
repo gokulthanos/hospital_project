@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { DollarSign, CheckCircle2 } from 'lucide-react';
 
 // Extracted from HospitalAdminDashboard (Lab Status section).
 // Report Status (Pending / Ready for Collection) is edited here;
 // payment is collected only once the report is Ready for Collection.
 export default function LabStatusTab({ labOrders, pendingLabsCount, setLabReportStatus, showLabPaymentPopup }) {
+  const [statusFilter, setStatusFilter] = useState('all');
+  const visibleLabs =
+    statusFilter === 'all'
+      ? labOrders
+      : labOrders.filter((l) => (statusFilter === 'Ready' ? l.status === 'Ready' : l.status === 'Pending'));
   return (
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -19,23 +24,15 @@ export default function LabStatusTab({ labOrders, pendingLabsCount, setLabReport
                 </span>
               </div>
               <div className="p-4">
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
-                  >
-                    <option value="all">All Statuses</option>
-                    <option value="Pending">Pending ({pendingLabsCount})</option>
-                    <option value="Ready">Ready</option>
-                  </select>
-                  <select
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
-                  >
-                    <option value="all">Payment Method</option>
-                    <option value="UPI">UPI / QR Code</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Card">Card</option>
-                  </select>
-                </div>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full sm:w-64 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E40AF] bg-white"
+                >
+                  <option value="all">All Statuses ({labOrders.length})</option>
+                  <option value="Pending">Pending ({pendingLabsCount})</option>
+                  <option value="Ready">Ready for Collection ({labOrders.filter((l) => l.status === 'Ready').length})</option>
+                </select>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -50,7 +47,7 @@ export default function LabStatusTab({ labOrders, pendingLabsCount, setLabReport
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {labOrders.map((lab) => {
+                    {visibleLabs.map((lab) => {
                       const isPaid = lab.paymentStatus === 'Paid';
                       const isReadyForCollection = lab.status === 'Ready';
                       const canCollect = isReadyForCollection && !isPaid;

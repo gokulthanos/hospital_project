@@ -8,8 +8,13 @@ import {
   UserPlus,
   LogIn,
   Stethoscope,
+  MapPin,
+  Clock,
+  Languages,
+  Star,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
+import { formatIndianPhone, isValidIndianMobile, isValidEmail, digitsOnly } from './phone';
 
 // Demo mode only: OTPs are generated per attempt and shown in a toast
 // (there is no SMS/email provider yet). Set VITE_SHOW_DEMO=false in
@@ -54,8 +59,9 @@ function YesNo({ label, value, onChange, detail, onDetail, detailPlaceholder }) 
 }
 
 export default function PatientLogin({ onEntered }) {
-  const { patientProfile, updatePatientProfile, showToast } = useClinic();
-  const [view, setView] = useState('home'); // home | newOtp | existingOtp | register
+  const { patientProfile, updatePatientProfile, showToast, clinics } = useClinic();
+  const [view, setView] = useState('home'); // home | register
+  const [homeMode, setHomeMode] = useState('new'); // 'new' | 'existing' (segmented toggle)
   const [contact, setContact] = useState('');
   const [otp, setOtp] = useState('');
   const [expectedOtp, setExpectedOtp] = useState('');
@@ -98,6 +104,15 @@ export default function PatientLogin({ onEntered }) {
   const sendOtp = (e) => {
     e.preventDefault();
     if (!contact.trim()) return;
+    if (contact.includes('@')) {
+      if (!isValidEmail(contact)) {
+        showToast('Please enter a valid email address.', 'warning');
+        return;
+      }
+    } else if (!isValidIndianMobile(contact)) {
+      showToast('Please enter a valid 10-digit mobile number (starting 6–9).', 'warning');
+      return;
+    }
     const code = genOtp();
     setExpectedOtp(code);
     setOtpSent(true);
@@ -111,7 +126,7 @@ export default function PatientLogin({ onEntered }) {
       showToast('Invalid OTP. Please try again.', 'warning');
       return;
     }
-    if (view === 'newOtp') {
+    if (homeMode === 'new') {
       // Pre-fill contact-derived fields, then open registration
       const isEmail = contact.includes('@');
       setForm((f) => ({
@@ -144,6 +159,14 @@ export default function PatientLogin({ onEntered }) {
     }
     const whatsapp = form.whatsappPhone.trim();
     const sms = form.samePhone ? whatsapp : form.smsPhone.trim();
+    if ((whatsapp && !isValidIndianMobile(whatsapp)) || (sms && !isValidIndianMobile(sms))) {
+      showToast('Please enter a valid 10-digit mobile number with +91 (starting 6–9).', 'warning');
+      return;
+    }
+    if (form.email.trim() && !isValidEmail(form.email)) {
+      showToast('Please enter a valid email address.', 'warning');
+      return;
+    }
     updatePatientProfile({
       name: form.name.trim(),
       dob: form.dob,
@@ -171,165 +194,135 @@ export default function PatientLogin({ onEntered }) {
     onEntered();
   };
 
-  const otpForm = (title, isNew) => (
-    <div className="space-y-4">
-      <h2 className="text-xl font-extrabold text-slate-900">{title}</h2>
-      {!otpSent ? (
-        <form onSubmit={sendOtp} className="space-y-4">
-          <div>
-            <label className={labelCls}>Phone number or email address</label>
-            <div className="relative">
-              {contact.includes('@') ? (
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              ) : (
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              )}
-              <input
-                required
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                placeholder="+91 98422 XXXXX or you@email.com"
-                className={`${inputCls} pl-10`}
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition-colors"
-          >
-            Send OTP
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={verifyOtp} className="space-y-4">
-          <p className="text-sm text-slate-600">
-            OTP sent to <strong className="text-slate-900">{contact}</strong>{' '}
-            <button type="button" onClick={() => setOtpSent(false)} className="text-emerald-700 font-bold underline">
-              Edit
-            </button>
-          </p>
-          <div>
-            <label className={labelCls}>Enter 4-digit OTP</label>
-            <input
-              required
-              maxLength={4}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="Enter OTP"
-              className={`${inputCls} text-center text-2xl font-mono tracking-[0.5em] font-extrabold`}
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-colors"
-          >
-            Verify &amp; Continue <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
-      )}
-      <button type="button" onClick={() => { setView('home'); setOtpSent(false); }} className="text-sm font-bold text-emerald-700 hover:underline">
-        ← Back
-      </button>
-      {isNew && (
-        <p className="text-xs text-slate-500">
-          After OTP verification you will complete a short registration form.
-        </p>
-      )}
-    </div>
-  );
+  const pilotClinic = clinics?.find((c) => c.isPilot) || clinics?.[0];
 
   return (
     <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-[#f3faf5]">
-      <div className="animate-page w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
-        {/* Branding side */}
-        <div className="md:col-span-5 bg-emerald-50 text-slate-900 p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-emerald-100">
-          <div className="space-y-4">
-            <span className="inline-flex items-center gap-1.5 bg-white border border-emerald-200 text-emerald-700 text-xs font-extrabold px-3 py-1 rounded-full">
-              Cauvery Clinic · Saravanampatti
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-              Cauvery Care Patient Portal
-            </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Register, find nearby clinics, join a live queue, and track your visit.
-            </p>
-          </div>
-          <div className="mt-8 space-y-2.5 text-xs text-slate-600 border-t border-emerald-100 pt-5">
-            {['Live wait-time map across registered Coimbatore clinics', 'Zero-install token tracking & travel-aware ETA', 'Visit milestones synced with clinic, doctor & pharmacy'].map((line) => (
-              <div key={line} className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{line}</span>
+      <div className={`animate-page w-full ${view === 'register' ? 'max-w-3xl' : 'max-w-4xl'} grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden`}>
+        {/* Branding side (Option A split-screen panel) */}
+        {view !== 'register' && (
+        <div className="relative overflow-hidden md:col-span-5 bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white p-6 sm:p-8 flex flex-col justify-between">
+          <Stethoscope className="absolute -right-10 -bottom-10 w-52 h-52 text-white/10 rotate-12 pointer-events-none" />
+          <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 pointer-events-none" />
+          <div className="absolute top-24 -left-20 w-40 h-40 rounded-full bg-white/10 pointer-events-none" />
+          <div className="relative space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white text-emerald-700 font-extrabold text-lg flex items-center justify-center shadow-sm">O</div>
+              <div>
+                <div className="font-extrabold leading-none">Cauvery Care</div>
+                <div className="text-[11px] text-emerald-100 mt-0.5">ORDINENS TECH · Coimbatore</div>
               </div>
-            ))}
+            </div>
+            <h1 className="text-2xl sm:text-[28px] font-extrabold leading-tight">
+              Your clinic visit, without the waiting-room chaos.
+            </h1>
+            <p className="hidden sm:block text-sm text-emerald-50 leading-relaxed">
+              Register in a minute, find nearby clinics, join the live queue from home, and track every step till you collect your medicines.
+            </p>
+            <div className="hidden sm:block space-y-2.5 pt-1">
+              {[
+                { icon: MapPin, text: 'Registered clinics near you on a live map' },
+                { icon: Clock, text: 'Live queue position & travel-aware leave-by alert' },
+                { icon: CheckCircle2, text: 'Visit milestones synced with clinic, doctor & pharmacy' },
+                { icon: Languages, text: 'English & தமிழ் on every page' },
+              ].map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-3 bg-white/10 border border-white/15 rounded-xl px-3.5 py-2.5">
+                  <Icon className="w-4 h-4 shrink-0 text-emerald-100" />
+                  <span className="text-xs font-semibold text-emerald-50">{text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative mt-6 sm:mt-8 space-y-3">
+            {pilotClinic && (
+              <div className="flex items-center gap-2.5 bg-white text-slate-800 rounded-2xl px-3.5 py-2.5 shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="text-xs font-bold truncate">Live now · {pilotClinic.name} · ~{pilotClinic.waitRange} wait</span>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-emerald-50">
+              <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" /> 4.8 patient rating</span>
+              <span>No app download</span>
+              <span className="inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> DPDP protected</span>
+            </div>
           </div>
         </div>
+        )}
 
-        <div className="md:col-span-7 p-6 sm:p-8">
+        <div className={view === 'register' ? 'md:col-span-12 p-6 sm:p-8' : 'md:col-span-7 p-6 sm:p-8'}>
           {view === 'home' && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
-                <div className="flex items-start gap-3">
-                  <UserPlus className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <h2 className="font-extrabold text-slate-900">New Patient – Sign In</h2>
-                    <p className="text-sm text-slate-600 mt-1">
-                      First time here? Verify your phone or email with an OTP, then complete registration.
-                    </p>
-                    <button
-                      onClick={() => setView('newOtp')}
-                      className="mt-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
-                    >
-                      Sign In
-                    </button>
-                  </div>
-                </div>
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-extrabold text-slate-900">{homeMode === 'new' ? 'New Patient – Sign In' : 'Already have access? Login'}</h2>
+                <p className="text-sm text-slate-500 mt-1">{homeMode === 'new' ? 'First time here? Verify with an OTP, then complete a short registration.' : 'Sign in with your registered phone or email — your profile loads automatically, no registration needed.'}</p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex items-start gap-3">
-                  <LogIn className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <h2 className="font-extrabold text-slate-900">Already have access? Login</h2>
-                    <p className="text-sm text-slate-600 mt-1">
-                      Existing patients: sign in with your registered phone or email to continue — no registration needed.
-                    </p>
-                    <button
-                      onClick={() => setView('existingOtp')}
-                      className="mt-3 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
-                    >
-                      Login
-                    </button>
-                  </div>
-                </div>
+              <div className="flex bg-emerald-50 border border-emerald-100 p-1 rounded-2xl" role="tablist" aria-label="Login type">
+                <button
+                  type="button" role="tab" aria-selected={homeMode === 'new'}
+                  onClick={() => { setHomeMode('new'); setOtpSent(false); }}
+                  className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${homeMode === 'new' ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-800 hover:bg-white'}`}
+                >
+                  <UserPlus className="w-4 h-4" /> New Patient
+                </button>
+                <button
+                  type="button" role="tab" aria-selected={homeMode === 'existing'}
+                  onClick={() => { setHomeMode('existing'); setOtpSent(false); }}
+                  className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${homeMode === 'existing' ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-800 hover:bg-white'}`}
+                >
+                  <LogIn className="w-4 h-4" /> Existing Login
+                </button>
               </div>
 
-              {SHOW_DEMO && (
-              <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-5">
-                <div className="flex items-center gap-2 mb-1">
-                  <Stethoscope className="w-4 h-4 text-emerald-600" />
-                  <h3 className="font-bold text-slate-800 text-sm">Temporary Demo Access</h3>
-                </div>
-                <p className="text-xs text-slate-500 mb-3">Development/demo only.</p>
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={enterDemo} className="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold px-4 py-2.5 rounded-xl text-sm">
-                    Demo Patient
+              {!otpSent ? (
+                <form onSubmit={sendOtp} className="space-y-4">
+                  <div>
+                    <label className={labelCls}>Phone number or email address</label>
+                    <div className="relative">
+                      {contact.includes('@') ? (
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      ) : (
+                        <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      )}
+                      <input required inputMode={contact.includes('@') ? 'email' : 'tel'} value={contact} onChange={(e) => { const v = e.target.value; setContact(v.includes('@') || contact.includes('@') ? v : formatIndianPhone(v)); }} placeholder="+91 98422 XXXXX or you@email.com" className={`${inputCls} pl-10`} />
+                    </div>
+                  </div>
+                  <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition-colors">
+                    Send OTP
                   </button>
-                  <button onClick={enterDemo} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">
-                    Demo Patient (Vignesh K.)
+                  {homeMode === 'new' && <p className="text-xs text-slate-400 text-center">After OTP verification you will complete the registration form.</p>}
+                </form>
+              ) : (
+                <form onSubmit={verifyOtp} className="space-y-4">
+                  <p className="text-sm text-slate-600">
+                    OTP sent to <strong className="text-slate-900">{contact}</strong>{' ' }
+                    <button type="button" onClick={() => setOtpSent(false)} className="text-emerald-700 font-bold underline">Edit</button>
+                  </p>
+                  <div>
+                    <label className={labelCls}>Enter 4-digit OTP</label>
+                    <input required inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={otp} onChange={(e) => setOtp(digitsOnly(e.target.value, 4))} placeholder="Enter OTP" className={`${inputCls} text-center text-2xl font-mono tracking-[0.5em] font-extrabold`} />
+                  </div>
+                  <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-colors">
+                    Verify &amp; Continue <ArrowRight className="w-4 h-4" />
                   </button>
-                </div>
-              </div>
+                </form>
               )}
 
-              <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              {SHOW_DEMO && (
+                <div className="text-center text-sm text-slate-500 pt-1">
+                  Demo access:
+                  <button type="button" onClick={enterDemo} className="text-emerald-700 font-bold hover:underline ml-1.5">Demo Patient</button>
+                  {' · '}
+                  <button type="button" onClick={enterDemo} className="text-emerald-700 font-bold hover:underline">Demo Patient (Vignesh K.)</button>
+                </div>
+              )}
+
+              <div className="flex items-start gap-2 text-[11px] text-slate-400">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-500" />
                 <span>Protected under India DPDP Act. We only store essential queue &amp; visit data with your consent.</span>
               </div>
             </div>
           )}
-
-          {view === 'newOtp' && otpForm('New Patient – Sign In', true)}
-          {view === 'existingOtp' && otpForm('Existing Patient Login', false)}
 
           {view === 'register' && (
             <form onSubmit={submitRegistration} className="space-y-6">
@@ -344,7 +337,7 @@ export default function PatientLogin({ onEntered }) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className={labelCls}>Date of Birth *</label>
-                    <input required type="date" value={form.dob} onChange={(e) => set({ dob: e.target.value })} className={inputCls} />
+                    <input required type="date" max={new Date().toISOString().slice(0, 10)} value={form.dob} onChange={(e) => set({ dob: e.target.value })} className={inputCls} />
                   </div>
                   <div>
                     <label className={labelCls}>Age</label>
@@ -365,11 +358,11 @@ export default function PatientLogin({ onEntered }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Phone Number for WhatsApp</label>
-                    <input type="tel" value={form.whatsappPhone} onChange={(e) => set({ whatsappPhone: e.target.value, ...(form.samePhone ? { smsPhone: e.target.value } : {}) })} placeholder="+91 98422 XXXXX" className={inputCls} />
+                    <input type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappPhone} onChange={(e) => { const v = formatIndianPhone(e.target.value); set({ whatsappPhone: v, ...(form.samePhone ? { smsPhone: v } : {}) }); }} placeholder="+91 98422 XXXXX" className={inputCls} />
                   </div>
                   <div>
                     <label className={labelCls}>Phone Number for SMS</label>
-                    <input type="tel" value={form.smsPhone} disabled={form.samePhone} onChange={(e) => set({ smsPhone: e.target.value })} placeholder="+91 98422 XXXXX" className={`${inputCls} ${form.samePhone ? 'bg-slate-50 text-slate-500' : ''}`} />
+                    <input type="tel" inputMode="tel" autoComplete="tel" value={form.smsPhone} disabled={form.samePhone} onChange={(e) => set({ smsPhone: formatIndianPhone(e.target.value) })} placeholder="+91 98422 XXXXX" className={`${inputCls} ${form.samePhone ? 'bg-slate-50 text-slate-500' : ''}`} />
                   </div>
                 </div>
                 <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">

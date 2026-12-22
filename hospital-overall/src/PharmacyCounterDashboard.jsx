@@ -571,7 +571,7 @@ export default function PharmacyCounterDashboard() {
                         <td className="px-3 py-3 text-right">
                           {editing ? (
                             <input
-                              type="number"
+                              type="number" min="0"
                               step="0.5"
                               value={editDraft.unitPrice}
                               onChange={(e) => setEditDraft({ ...editDraft, unitPrice: e.target.value })}
@@ -584,7 +584,7 @@ export default function PharmacyCounterDashboard() {
                         <td className="px-3 py-3 text-center font-extrabold">
                           {editing ? (
                             <input
-                              type="number"
+                              type="number" min="0"
                               value={editDraft.stock}
                               onChange={(e) => setEditDraft({ ...editDraft, stock: e.target.value })}
                               className="w-16 px-2 py-1 text-xs border border-[#0F766E] rounded-lg text-center"
@@ -596,7 +596,7 @@ export default function PharmacyCounterDashboard() {
                         <td className="px-3 py-3 text-center text-xs">
                           {editing ? (
                             <input
-                              type="number"
+                              type="number" min="0"
                               value={editDraft.minStock}
                               onChange={(e) => setEditDraft({ ...editDraft, minStock: e.target.value })}
                               className="w-16 px-2 py-1 text-xs border border-[#0F766E] rounded-lg text-center"
@@ -703,7 +703,7 @@ export default function PharmacyCounterDashboard() {
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">Unit Price (₹)</label>
                 <input
-                  type="number"
+                  type="number" min="0"
                   step="0.5"
                   value={newStock.unitPrice}
                   onChange={(e) => setNewStock({ ...newStock, unitPrice: e.target.value })}
@@ -713,7 +713,7 @@ export default function PharmacyCounterDashboard() {
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">Quantity</label>
                 <input
-                  type="number"
+                  type="number" min="0"
                   value={newStock.stock}
                   onChange={(e) => setNewStock({ ...newStock, stock: e.target.value })}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
@@ -722,7 +722,7 @@ export default function PharmacyCounterDashboard() {
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">Min Stock Alert</label>
                 <input
-                  type="number"
+                  type="number" min="0"
                   value={newStock.minStock}
                   onChange={(e) => setNewStock({ ...newStock, minStock: e.target.value })}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"

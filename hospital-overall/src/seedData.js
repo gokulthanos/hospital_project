@@ -61,17 +61,6 @@ export const DEMO_USERS = [
     password: 'rx',
     route: '/pharmacy',
   },
-  {
-    id: 'user-lab',
-    role: 'lab',
-    label: 'Lab / Front Desk',
-    sublabel: 'Lab Desk — Diagnostics & Front Desk',
-    name: 'Lab Desk',
-    title: 'Lab / Front Desk',
-    email: 'lab@cauveryclinic.in',
-    password: 'lab',
-    route: '/lab-desk',
-  },
 ];
 
 export const INITIAL_STAFF_ACCOUNTS = [
@@ -125,19 +114,6 @@ export const INITIAL_STAFF_ACCOUNTS = [
     doctorId: null,
     active: true,
     lastLogin: '21 Dec 2026, 08:05 AM',
-    updatedAt: '21 Dec 2026',
-  },
-  {
-    id: 'user-lab',
-    staffId: 'st-8',
-    name: 'Lab Desk',
-    title: 'Lab / Front Desk',
-    email: 'lab@cauveryclinic.in',
-    password: 'lab',
-    role: 'lab',
-    doctorId: null,
-    active: true,
-    lastLogin: 'Never',
     updatedAt: '21 Dec 2026',
   },
 ];
