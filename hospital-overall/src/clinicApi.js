@@ -5,6 +5,37 @@
 const STORAGE_KEY = 'hospital_clinic_state_v1';
 const AUTH_KEY = 'hospital_clinic_auth_v1';
 
+// Optional local demo sync (see repo-root sync-server.mjs).
+// Patient (5175) and Hospital (5174) are different origins, so their
+// localStorage is separate; this relay shares the clinic state document.
+// If the server is not running, everything silently stays local-only.
+const SYNC_URL = 'http://localhost:5199/state';
+let syncRev = 0;
+let pushTimer = null;
+let suppressNextPush = false;
+
+function queuePush(state) {
+  if (suppressNextPush) {
+    suppressNextPush = false;
+    return;
+  }
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    fetch(SYNC_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j && typeof j.rev === 'number') syncRev = j.rev;
+      })
+      .catch(() => {
+        // sync server offline — localStorage remains the source of truth
+      });
+  }, 300);
+}
+
 export const clinicApi = {
   loadState() {
     try {
@@ -21,6 +52,33 @@ export const clinicApi = {
     } catch {
       // Ignore quota errors in restricted browsers
     }
+    queuePush(state);
+  },
+
+  // Poll the demo sync server; calls onRemote(state) when another
+  // app/tab pushed a newer revision. Returns a cleanup function.
+  startStateSync(onRemote) {
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const r = await fetch(SYNC_URL);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!stopped && j.state && typeof j.rev === 'number' && j.rev !== syncRev) {
+          syncRev = j.rev;
+          suppressNextPush = true;
+          onRemote(j.state);
+        }
+      } catch {
+        // offline — ignore
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 3000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   },
 
   clearState() {

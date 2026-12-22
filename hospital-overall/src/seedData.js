@@ -10,7 +10,7 @@ export const CLINIC_INFO = {
   labHelpdesk: '+91 422 266 4499',
   session: 'Morning OP 08:00 - 13:00',
   gstNumber: '33AAFCC4928K1Z5',
-  dateLabel: 'Mon, 21 Dec 2026',
+  dateLabel: new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
 };
 
 export const DEMO_USERS = [
@@ -692,9 +692,10 @@ export const INITIAL_LAB_ORDERS = [
     testName: 'CBC Blood Test',
     category: 'Hematology',
     orderedBy: 'Dr. Rajesh Kumar',
+    deliveredBy: 'Diagnostics Lab',
     orderedAt: '09:09 AM',
-    status: 'Pending', // 'Pending' | 'Ready'
-    paymentStatus: 'Pending', // 'Pending' | 'Ready' | 'Paid'
+    status: 'Pending', // 'Pending' | 'Ready' (Report Status)
+    paymentStatus: 'Pending', // 'Pending' | 'Paid' (set only on payment)
     paymentMethod: null, // 'UPI' | 'Cash' | 'Card'
     amount: 350,
   },
@@ -705,6 +706,7 @@ export const INITIAL_LAB_ORDERS = [
     testName: 'Urine Routine',
     category: 'Pathology',
     orderedBy: 'Dr. Rajesh Kumar',
+    deliveredBy: 'Diagnostics Lab',
     orderedAt: '08:58 AM',
     status: 'Ready',
     paymentStatus: 'Pending',
@@ -718,6 +720,7 @@ export const INITIAL_LAB_ORDERS = [
     testName: 'Lipid Profile',
     category: 'Biochemistry',
     orderedBy: 'Dr. Karthik Subramanian',
+    deliveredBy: 'Diagnostics Lab',
     orderedAt: '09:20 AM',
     status: 'Pending',
     paymentStatus: 'Pending',
@@ -731,6 +734,7 @@ export const INITIAL_LAB_ORDERS = [
     testName: 'ECG',
     category: 'Cardiology',
     orderedBy: 'Dr. Karthik Subramanian',
+    deliveredBy: 'Diagnostics Lab',
     orderedAt: '09:20 AM',
     status: 'Ready',
     paymentStatus: 'Pending',
@@ -744,6 +748,7 @@ export const INITIAL_LAB_ORDERS = [
     testName: 'Chest X-Ray',
     category: 'Radiology',
     orderedBy: 'Dr. Rajesh Kumar',
+    deliveredBy: 'Diagnostics Lab',
     orderedAt: '09:24 AM',
     status: 'Pending',
     paymentStatus: 'Pending',
@@ -759,15 +764,29 @@ export const INITIAL_APPOINTMENTS = [
   { id: 'apt-4', time: '11:30 AM', patientName: 'Senthil P.', phone: '+91 98940 77889', doctorName: 'Dr. Divya Narayanan', type: 'Review', status: 'Pending' },
 ];
 
+// Demo staff directory: a small realistic team (4 members).
+// Login accounts (INITIAL_STAFF_ACCOUNTS) are unchanged.
 export const STAFF_DIRECTORY = [
   { id: 'st-1', name: 'Gokul Murugan', role: 'Hospital Admin', dept: 'Administration', shift: '07:30 - 16:00', status: 'Active', phone: '+91 98422 44100' },
   { id: 'st-2', name: 'Dr. Rajesh Kumar', role: 'Senior Physician', dept: 'General Medicine', shift: '08:00 - 13:00', status: 'Active', phone: '+91 98422 90011' },
-  { id: 'st-3', name: 'Dr. Priya Selvam', role: 'Pediatrician', dept: 'Pediatrics', shift: '08:30 - 13:00', status: 'Active', phone: '+91 98422 90022' },
-  { id: 'st-4', name: 'Dr. Karthik Subramanian', role: 'Cardiologist', dept: 'Cardiology', shift: '09:00 - 13:30', status: 'Active', phone: '+91 98422 90033' },
-  { id: 'st-5', name: 'Dr. Divya Narayanan', role: 'Gynecologist', dept: 'Gynecology', shift: '09:30 - 13:00', status: 'On Break', phone: '+91 98422 90044' },
   { id: 'st-6', name: 'Anbu S.', role: 'Pharmacy Counter Admin', dept: 'Pharmacy', shift: '08:00 - 16:00', status: 'Active', phone: '+91 98422 44120' },
   { id: 'st-7', name: 'Selvi Manoharan', role: 'Head Nurse', dept: 'OPD Triage', shift: '08:00 - 14:00', status: 'Active', phone: '+91 98422 44121' },
-  { id: 'st-8', name: 'Praveen Kumar', role: 'Lab Technician', dept: 'Diagnostics', shift: '07:30 - 15:30', status: 'Active', phone: '+91 98422 44122' },
+];
+
+// Exactly 10 clearly-identifiable demo patient records for the
+// Patient Details page (IDs prefixed DEMO-). Kept separate from
+// real queue/profile records — never merged into them.
+export const DEMO_PATIENTS = [
+  { id: 'DEMO-PAT-001', name: 'Demo Arjun Prakash', gender: 'Male', age: 29, phone: '+91 90000 11001', bloodGroup: 'O+', preferredLanguage: 'English' },
+  { id: 'DEMO-PAT-002', name: 'Demo Meera Krishnan', gender: 'Female', age: 42, phone: '+91 90000 11002', bloodGroup: 'A+', preferredLanguage: 'Tamil' },
+  { id: 'DEMO-PAT-003', name: 'Demo Rohit Sharma', gender: 'Male', age: 35, phone: '+91 90000 11003', bloodGroup: 'B+', preferredLanguage: 'English' },
+  { id: 'DEMO-PAT-004', name: 'Demo Priya Nair', gender: 'Female', age: 26, phone: '+91 90000 11004', bloodGroup: 'O-', preferredLanguage: 'English' },
+  { id: 'DEMO-PAT-005', name: 'Demo Karthik Raja', gender: 'Male', age: 51, phone: '+91 90000 11005', bloodGroup: 'AB+', preferredLanguage: 'Tamil' },
+  { id: 'DEMO-PAT-006', name: 'Demo Divya Lakshmi', gender: 'Female', age: 33, phone: '+91 90000 11006', bloodGroup: 'A-', preferredLanguage: 'Tamil' },
+  { id: 'DEMO-PAT-007', name: 'Demo Suresh Kumar', gender: 'Male', age: 60, phone: '+91 90000 11007', bloodGroup: 'B-', preferredLanguage: 'English' },
+  { id: 'DEMO-PAT-008', name: 'Demo Anitha Rani', gender: 'Female', age: 45, phone: '+91 90000 11008', bloodGroup: 'O+', preferredLanguage: 'Tamil' },
+  { id: 'DEMO-PAT-009', name: 'Demo Vikram Aditya', gender: 'Male', age: 24, phone: '+91 90000 11009', bloodGroup: 'AB-', preferredLanguage: 'English' },
+  { id: 'DEMO-PAT-010', name: 'Demo Kavitha Selvi', gender: 'Female', age: 38, phone: '+91 90000 11010', bloodGroup: 'A+', preferredLanguage: 'Tamil' },
 ];
 
 export const WAIT_TIME_TREND = [

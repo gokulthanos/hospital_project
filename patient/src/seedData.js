@@ -10,7 +10,7 @@ export const CLINIC_INFO = {
   labHelpdesk: '+91 422 266 4499',
   session: 'Morning OP 08:00 - 13:00',
   gstNumber: '33AAFCC4928K1Z5',
-  dateLabel: 'Mon, 21 Dec 2026',
+  dateLabel: new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
 };
 
 export const DEMO_USERS = [
@@ -810,6 +810,8 @@ export const INITIAL_CLINICS = [
     isPilot: true,
     tags: ['General', 'Pediatrics', 'Cardiology', 'In-House Lab'],
     mapPos: { x: 46, y: 36 },
+    lat: 11.0279,
+    lng: 77.021,
     mapsUrl: 'https://maps.google.com/?q=Saravanampatti+Coimbatore+Clinic',
     doctors: [
       { id: 'doc-1', name: 'Dr. Rajesh Kumar', specialty: 'General Medicine', specialtyTa: 'பொது மருத்துவம்', exp: '14 yrs', fee: 350, queueCount: 5, cabin: 'Cabin 101', status: 'On Time' },
@@ -834,6 +836,8 @@ export const INITIAL_CLINICS = [
     isPilot: false,
     tags: ['Multi-Specialty', 'Diagnostics', '24x7 Lab'],
     mapPos: { x: 76, y: 60 },
+    lat: 11.0105,
+    lng: 77.0035,
     mapsUrl: 'https://maps.google.com/?q=Peelamedu+Coimbatore+KMCH',
     doctors: [
       { id: 'doc-1', name: 'Dr. Meenakshi Sundaram', specialty: 'General Medicine', specialtyTa: 'பொது மருத்துவம்', exp: '16 yrs', fee: 500, queueCount: 9, cabin: 'Room 204', status: 'Delayed' },
@@ -856,6 +860,8 @@ export const INITIAL_CLINICS = [
     isPilot: false,
     tags: ['General', 'Orthopedics', 'X-Ray'],
     mapPos: { x: 24, y: 68 },
+    lat: 11.0168,
+    lng: 76.958,
     mapsUrl: 'https://maps.google.com/?q=Gandhipuram+Coimbatore+Rao+Clinic',
     doctors: [
       { id: 'doc-2', name: 'Dr. Senthil Nathan', specialty: 'Orthopedics', specialtyTa: 'எலும்பு மருத்துவம்', exp: '15 yrs', fee: 400, queueCount: 2, cabin: 'Cabin 1', status: 'On Time' },
@@ -878,6 +884,8 @@ export const INITIAL_CLINICS = [
     isPilot: false,
     tags: ['Family Care', 'Diabetology', 'Lab'],
     mapPos: { x: 28, y: 26 },
+    lat: 11.0185,
+    lng: 76.9605,
     mapsUrl: 'https://maps.google.com/?q=Gandhipuram+Coimbatore+Sri+Ram+Polyclinic',
     doctors: [
       { id: 'doc-3', name: 'Dr. Revathi Bala', specialty: 'Diabetology', specialtyTa: 'நீரிழிவு மருத்துவம்', exp: '11 yrs', fee: 320, queueCount: 4, cabin: 'Room 2', status: 'On Time' },
@@ -910,6 +918,7 @@ export const PATIENT_TRANSLATIONS = {
     tabQueue: 'My Queue',
     tabRx: 'Prescriptions',
     tabLabs: 'Lab Reports',
+    tabMilestones: 'Milestones',
     tabProfile: 'Profile',
     loginTitle: 'Zero-Install Patient Portal',
     loginSubtitle: 'Join clinic queues, track live wait times, and view lab results directly from WhatsApp or mobile browser.',
@@ -963,6 +972,7 @@ export const PATIENT_TRANSLATIONS = {
     tabQueue: 'என் வரிசை',
     tabRx: 'மருந்துகள்',
     tabLabs: 'பரிசோதனை',
+    tabMilestones: 'மைல்ஸ்டோன்கள்',
     tabProfile: 'சுயவிவரம்',
     loginTitle: 'நோயாளி நேரடி இணையதளம்',
     loginSubtitle: 'ஆப் இல்லாமல் வரிசையில் சேர, காத்திருப்பு நேரத்தை அறிய மற்றும் ஆய்வக முடிவுகளை பார்க்கலாம்.',

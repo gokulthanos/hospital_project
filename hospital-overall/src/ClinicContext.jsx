@@ -16,6 +16,14 @@ import { clinicApi } from './clinicApi';
 
 const ClinicContext = createContext(null);
 
+function formatTodayLabel() {
+  return new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 function formatNow() {
   return new Date()
     .toLocaleTimeString('en-IN', {
@@ -99,6 +107,18 @@ export function ClinicProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  // Optional demo sync server (node sync-server.mjs): shares state with
+  // the Patient app, which is a different origin (separate localStorage).
+  useEffect(() => {
+    if (!clinicApi.startStateSync) return undefined;
+    return clinicApi.startStateSync((remote) => {
+      setData((prev) => {
+        if (!remote || !Array.isArray(remote.doctors) || !Array.isArray(remote.queue)) return prev;
+        return JSON.stringify(prev) === JSON.stringify(remote) ? prev : remote;
+      });
+    });
+  }, []);
+
   const showToast = (message, tone = 'success') => {
     const id = Date.now() + Math.random();
     setToast({ message, tone, id });
@@ -114,7 +134,7 @@ export function ClinicProvider({ children }) {
       ...prev,
       staffAccounts: (prev.staffAccounts || []).map((acc) =>
         acc.email.toLowerCase() === (user.email || '').toLowerCase()
-          ? { ...acc, lastLogin: `21 Dec 2026, ${formatNow()}` }
+          ? { ...acc, lastLogin: `${formatTodayLabel()}, ${formatNow()}` }
           : acc
       ),
     }));
@@ -527,15 +547,30 @@ export function ClinicProvider({ children }) {
   };
 
   // --- Lab Status Actions ---
-  const toggleLabStatus = (labId) => {
+  // Report Status is separate from Payment Status. Admin edits report
+  // status to 'Pending' | 'Ready' (displayed as 'Ready for Collection').
+  const setLabReportStatus = (labId, nextStatus) => {
+    const status = nextStatus === 'Ready for Collection' ? 'Ready' : 'Pending';
     setData((prev) => ({
       ...prev,
       labOrders: prev.labOrders.map((l) =>
-        l.id === labId
-          ? { ...l, status: l.status === 'Pending' ? 'Ready' : 'Pending' }
-          : l
+        l.id === labId ? { ...l, status } : l
       ),
     }));
+    showToast(`Lab report status updated to ${status === 'Ready' ? 'Ready for Collection' : 'Pending'}`);
+  };
+
+  const toggleLabStatus = (labId) => {
+    setData((prev) => {
+      const lab = prev.labOrders.find((l) => l.id === labId);
+      const next = lab?.status === 'Pending' ? 'Ready' : 'Pending';
+      return {
+        ...prev,
+        labOrders: prev.labOrders.map((l) =>
+          l.id === labId ? { ...l, status: next } : l
+        ),
+      };
+    });
     showToast('Lab report status updated');
   };
 
@@ -563,9 +598,18 @@ export function ClinicProvider({ children }) {
         showToast('Cannot collect payment - report not eligible');
         return prev;
       }
+      const now = new Date();
       const updatedLabs = prev.labOrders.map((l) =>
         l.id === labId
-          ? { ...l, paymentMethod, paymentStatus: 'Paid', paymentDate: new Date().toLocaleDateString() }
+          ? {
+              ...l,
+              paymentMethod,
+              paymentStatus: 'Paid',
+              paymentAmount: l.amount,
+              paymentDate: now.toISOString().slice(0, 10),
+              paymentTime: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+              paymentTimestamp: now.toISOString(),
+            }
           : l
       );
       showToast(`Lab payment collected via ${paymentMethod}`);
@@ -582,9 +626,17 @@ export function ClinicProvider({ children }) {
         showToast('Cannot collect payment - already paid');
         return prev;
       }
+      const now = new Date();
       const updatedScripts = prev.prescriptions.map((r) =>
         r.id === rxId
-          ? { ...r, paymentMethod, paymentStatus: 'Paid', paidAt: new Date().toLocaleDateString() }
+          ? {
+              ...r,
+              paymentMethod,
+              paymentStatus: 'Paid',
+              paidAt: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+              paidDate: now.toISOString().slice(0, 10),
+              paymentTimestamp: now.toISOString(),
+            }
           : r
       );
       showToast(`Prescription payment collected via ${paymentMethod}`);
@@ -622,13 +674,17 @@ export function ClinicProvider({ children }) {
         return { ...inv, stock: newStock };
       });
 
+      const now = new Date();
       const updatedRx = prev.prescriptions.map((r) =>
         r.id === rxId
           ? {
               ...r,
               status: 'COLLECTED',
               paymentMethod,
+              paymentStatus: 'Paid',
               paidAt: formatNow(),
+              paidDate: now.toISOString().slice(0, 10),
+              paymentTimestamp: now.toISOString(),
               labAdvance: includeLabAdvance ? r.labAdvance : 0,
             }
           : r
@@ -882,7 +938,7 @@ export function ClinicProvider({ children }) {
       doctorId: acc.role === 'doctor' ? acc.doctorId || 'doc-1' : null,
       active: true,
       lastLogin: 'Never',
-      updatedAt: '21 Dec 2026',
+      updatedAt: formatTodayLabel(),
     };
     setData((prev) => ({
       ...prev,
@@ -905,7 +961,7 @@ export function ClinicProvider({ children }) {
     setData((prev) => ({
       ...prev,
       staffAccounts: (prev.staffAccounts || []).map((a) =>
-        a.id === id ? { ...a, ...patch, updatedAt: '21 Dec 2026' } : a
+        a.id === id ? { ...a, ...patch, updatedAt: formatTodayLabel() } : a
       ),
     }));
     showToast('Staff account updated');
@@ -921,7 +977,7 @@ export function ClinicProvider({ children }) {
     setData((prev) => ({
       ...prev,
       staffAccounts: (prev.staffAccounts || []).map((a) =>
-        a.id === id ? { ...a, password: newPassword.trim(), updatedAt: '21 Dec 2026' } : a
+        a.id === id ? { ...a, password: newPassword.trim(), updatedAt: formatTodayLabel() } : a
       ),
     }));
     showToast('Password reset successfully');
@@ -938,7 +994,7 @@ export function ClinicProvider({ children }) {
     setData((prev) => ({
       ...prev,
       staffAccounts: (prev.staffAccounts || []).map((a) =>
-        a.id === id ? { ...a, active: !a.active, updatedAt: '21 Dec 2026' } : a
+        a.id === id ? { ...a, active: !a.active, updatedAt: formatTodayLabel() } : a
       ),
     }));
     showToast('Staff account status toggled');
@@ -1091,6 +1147,7 @@ export function ClinicProvider({ children }) {
         setDoctorStatus,
         completeAndNext,
         toggleLabStatus,
+        setLabReportStatus,
         labPaymentModal,
         setLabPaymentModal,
         showLabPaymentPopup,

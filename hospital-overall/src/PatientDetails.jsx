@@ -1,30 +1,37 @@
 import React, { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useClinic } from './ClinicContext';
-import { INITIAL_PATIENT_PROFILE } from './seedData';
+import { INITIAL_PATIENT_PROFILE, DEMO_PATIENTS } from './seedData';
+
+const languageLabel = (p) => {
+  const v = String(p.preferredLanguage || p.language || '').toLowerCase();
+  return v === 'ta' || v.includes('tamil') || v.includes('தமிழ்') ? 'Tamil' : 'English';
+};
 
 export default function PatientDetails() {
   const { patientProfile, labOrders, prescriptions, appointments, staff, showToast } = useClinic();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPatient, setSelectedPatient] = useState(null);
 
-  // Find patient by name from search
+  // All records shown in the table: the registered patient profile
+  // plus the 10 demo records (kept separate, source: 'demo').
+  const allPatients = useMemo(
+    () => [
+      ...(patientProfile?.name ? [{ ...patientProfile, id: patientProfile.id || 'PAT-PROFILE', source: 'profile' }] : []),
+      ...DEMO_PATIENTS.map((p) => ({ ...p, source: 'demo' })),
+    ],
+    [patientProfile]
+  );
+
   const filteredPatients = useMemo(() => {
-    if (!searchQuery) return [];
-    const q = searchQuery.toLowerCase();
-    // Search in patient profile, queue patients, appointment patients, prescription patients, lab order patients
-    const results = [];
-
-    // Check INITIAL_PATIENT_PROFILE
-    if (patientProfile && patientProfile.name.toLowerCase().includes(q)) {
-      results.push({ ...patientProfile, source: 'profile' });
-    }
-
-    // Check queue patients
-    // We don't have direct access to queue here, but we can use labOrders/prescriptions/appointments
-
-    return results;
-  }, [searchQuery, patientProfile]);
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allPatients;
+    return allPatients.filter((p) =>
+      [p.id, p.name, p.gender, String(p.age), p.phone, p.bloodGroup, languageLabel(p)]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    );
+  }, [searchQuery, allPatients]);
 
   // Get appointments for a specific patient
   const getAppointmentsByPatient = (patientName) => {
@@ -95,6 +102,8 @@ export default function PatientDetails() {
                 <div className="text-xl font-extrabold text-slate-900">{selectedPatient.name}</div>
                 <div className="text-sm text-slate-500">
                   Age {selectedPatient.age} · {selectedPatient.gender}
+                  {selectedPatient.id ? ` · ${selectedPatient.id}` : ''}
+                  {selectedPatient.source === 'demo' ? ' · Demo record' : ''}
                 </div>
               </div>
             </div>
@@ -110,10 +119,8 @@ export default function PatientDetails() {
                 <div className="font-medium text-slate-900">{selectedPatient.bloodGroup}</div>
               </div>
               <div>
-                <div className="text-slate-500 uppercase tracking-wider">Language</div>
-                <div className="font-medium text-slate-900">
-                  {selectedPatient.language === 'ta' && 'தமிழ்' || 'English'}
-                </div>
+                <div className="text-slate-500 uppercase tracking-wider">Preferred Language</div>
+                <div className="font-medium text-slate-900">{languageLabel(selectedPatient)}</div>
               </div>
               <div>
                 <div className="text-slate-500 uppercase tracking-wider">Area</div>
@@ -196,7 +203,7 @@ export default function PatientDetails() {
                     <tr>
                       <th className="text-left px-3 py-3">Token</th>
                       <th className="text-left px-3 py-3">Test Name</th>
-                      <th className="text-left px-3 py-3">Status</th>
+                      <th className="text-left px-3 py-3">Report Status</th>
                       <th className="text-right px-3 py-3">Amount</th>
                     </tr>
                   </thead>
@@ -208,10 +215,10 @@ export default function PatientDetails() {
                         <td className="px-3 py-3 text-center">
                           <span
                             className={`text-[9px] font-bold px-2 py-1 rounded-full ${
-                              lab.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : lab.paymentStatus === 'Ready' ? 'bg-teal-100 text-[#0F766E]' : 'bg-amber-100 text-amber-800'
+                              lab.status === 'Ready' ? 'bg-teal-100 text-[#0F766E]' : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            {lab.paymentStatus}
+                            {lab.status === 'Ready' ? 'Ready for Collection' : 'Pending'}
                           </span>
                         </td>
                         <td className="px-3 py-3 text-right font-semibold">₹{lab.amount}</td>
@@ -267,12 +274,58 @@ export default function PatientDetails() {
           </div>
         </div>
       ) : (
-        <div className="p-5 text-center">
-          <div className="w-20 h-20 rounded-full bg-slate-200 mx-auto mb-4 flex items-center justify-center">
-            <Search className="w-10 h-10 text-slate-400" />
-          </div>
-          <h3 className="text-lg font-medium text-slate-500">Search for a patient</h3>
-          <p className="text-slate-400 mt-2">Enter a patient name above to view their details and history</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="text-left px-5 py-3">Patient ID</th>
+                <th className="text-left px-3 py-3">Patient Name</th>
+                <th className="text-left px-3 py-3">Gender</th>
+                <th className="text-center px-3 py-3">Age</th>
+                <th className="text-left px-3 py-3">Contact Number</th>
+                <th className="text-left px-3 py-3">Blood Group</th>
+                <th className="text-left px-3 py-3">Preferred Language</th>
+                <th className="text-right px-5 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredPatients.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-5 py-8 text-center text-xs text-slate-400">
+                    No patients match your search.
+                  </td>
+                </tr>
+              ) : (
+                filteredPatients.map((p) => (
+                  <tr key={p.id || p.name} className="hover:bg-slate-50">
+                    <td className="px-5 py-3 font-mono text-xs text-[#1E40AF]">
+                      {p.id}
+                      {p.source === 'demo' && (
+                        <span className="ml-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">DEMO</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 font-semibold text-slate-900">{p.name}</td>
+                    <td className="px-3 py-3 text-xs text-slate-600">{p.gender}</td>
+                    <td className="px-3 py-3 text-center text-xs">{p.age}</td>
+                    <td className="px-3 py-3 text-xs text-slate-600">{p.phone}</td>
+                    <td className="px-3 py-3 text-xs">{p.bloodGroup}</td>
+                    <td className="px-3 py-3 text-xs">{languageLabel(p)}</td>
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        onClick={() => selectPatient(p)}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-[#1E40AF] hover:bg-blue-100"
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          <p className="px-5 py-3 text-[11px] text-slate-400 border-t border-slate-100">
+            Showing {filteredPatients.length} record(s) — 10 demo records (DEMO-PAT-001…010) plus the registered patient profile. Use search above to filter by name, ID, contact, blood group or language.
+          </p>
         </div>
       )}
     </div>

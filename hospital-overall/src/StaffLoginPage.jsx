@@ -169,7 +169,8 @@ export default function StaffLoginPage() {
               </button>
             </div>
 
-            {/* Quick Demo Role Selector Pills */}
+            {/* Quick Demo Role Selector Pills (hidden when VITE_SHOW_DEMO=false) */}
+            {import.meta.env.VITE_SHOW_DEMO !== 'false' && (
             <div className="mt-6">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2.5">
                 Quick Demo Role Selector
@@ -210,6 +211,7 @@ export default function StaffLoginPage() {
                 })}
               </div>
             </div>
+            )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
