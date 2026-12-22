@@ -240,7 +240,7 @@ export default function PatientLogin({ onEntered }) {
 
   return (
     <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-[#f3faf5]">
-      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
+      <div className="animate-page w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
         {/* Branding side */}
         <div className="md:col-span-5 bg-emerald-50 text-slate-900 p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-emerald-100">
           <div className="space-y-4">

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Pill, FlaskConical, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
 import { useClinic } from './ClinicContext';
+import FollowUpReminder from './FollowUpReminder';
 
-export default function PrescriptionsTab({ t }) {
+export default function PrescriptionsTab({ t, onRebook }) {
   const { prescriptions, labOrders, activePatientToken } = useClinic();
   const [showDetails, setShowDetails] = useState(false);
 
@@ -17,9 +18,11 @@ export default function PrescriptionsTab({ t }) {
     <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
       <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">{t.tabRx}</h1>
 
+      <FollowUpReminder t={t} onRebook={onRebook} />
+
       {/* Active Prescription — compact */}
       {activeRx ? (
-        <section className="bg-white rounded-3xl border border-emerald-200 p-5 shadow-sm">
+        <section className="bg-white rounded-3xl border border-emerald-200 p-5 shadow-sm transition-all hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">

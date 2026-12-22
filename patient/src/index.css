@@ -23,6 +23,57 @@
   background: #94a3b8;
 }
 
+/* ---- UI polish: motion, focus, selection ---- */
+html {
+  scroll-behavior: smooth;
+}
+::selection {
+  background: #a7f3d0;
+  color: #064e3b;
+}
+:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+button {
+  cursor: pointer;
+}
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.animate-page {
+  animation: pageIn 0.35s ease-out both;
+}
+.animate-toast {
+  animation: toastIn 0.25s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-page,
+  .animate-toast {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -13,6 +13,7 @@ import {
   Clock,
   Activity,
   Tv2,
+  FlaskConical,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { CLINIC_INFO, DEMO_USERS } from './seedData';
@@ -32,6 +33,11 @@ const ROLE_META = {
     icon: Pill,
     pillActive: 'border-emerald-700 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-100',
     dot: 'bg-emerald-600',
+  },
+  lab: {
+    icon: FlaskConical,
+    pillActive: 'border-teal-700 bg-teal-50 text-[#0F766E] ring-2 ring-teal-100',
+    dot: 'bg-[#0F766E]',
   },
 };
 
@@ -69,7 +75,7 @@ export default function StaffLoginPage() {
         showToast('Incorrect password. Please check your credentials.', 'warning');
         return;
       }
-      const routeMap = { admin: '/admin', doctor: '/doctor', pharmacy: '/pharmacy' };
+      const routeMap = { admin: '/admin', doctor: '/doctor', pharmacy: '/pharmacy', lab: '/lab-desk' };
       login({
         id: liveMatch.id,
         role: liveMatch.role,
@@ -94,7 +100,7 @@ export default function StaffLoginPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div className="animate-page w-full max-w-5xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Branding Panel */}
         <div className="lg:col-span-5 bg-gradient-to-br from-[#1E3A5F] via-[#1E40AF] to-[#0F766E] text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
           <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none" />

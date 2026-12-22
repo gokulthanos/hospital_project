@@ -10,9 +10,10 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
+import FollowUpReminder from './FollowUpReminder';
 
 export default function ProfileTab({ t, onRebookClinic }) {
-  const { patientProfile, updatePatientProfile, wipePatientData } = useClinic();
+  const { patientProfile, updatePatientProfile, wipePatientData, clinics } = useClinic();
   const [showWipeModal, setShowWipeModal] = useState(false);
 
   const handleConfirmWipe = () => {
@@ -23,6 +24,8 @@ export default function ProfileTab({ t, onRebookClinic }) {
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">{t.tabProfile}</h1>
+
+      <FollowUpReminder t={t} onRebook={onRebookClinic} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <div className="space-y-4">
@@ -141,7 +144,13 @@ export default function ProfileTab({ t, onRebookClinic }) {
                       </div>
                     </div>
                     <button
-                      onClick={() => onRebookClinic(c.clinicId || 'cauvery-clinic')}
+                      onClick={() => {
+                        const clinicId = c.clinicId || 'cauvery-clinic';
+                        const clinic = clinics.find((cl) => cl.id === clinicId);
+                        const doctorId =
+                          clinic?.doctors?.find((d) => d.name === c.doctor)?.id || null;
+                        onRebookClinic(clinicId, doctorId);
+                      }}
                       className="inline-flex items-center gap-1 text-xs font-extrabold text-[#059669] bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-2 rounded-xl shrink-0"
                     >
                       <RotateCw className="w-3.5 h-3.5" />

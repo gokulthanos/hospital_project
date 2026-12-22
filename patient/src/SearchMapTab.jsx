@@ -18,6 +18,7 @@ export default function SearchMapTab({
   t,
   lang,
   preselectClinicId,
+  preselectDoctorId,
   onClearPreselect,
   onJoinedQueue,
 }) {
@@ -30,11 +31,15 @@ export default function SearchMapTab({
   const [locationState, setLocationState] = useState('prompt');
   const [userCoords, setUserCoords] = useState(null);
 
+  const [highlightDoctorId, setHighlightDoctorId] = useState(null);
+
   useEffect(() => {
     if (preselectClinicId) {
       setSelectedClinicId(preselectClinicId);
+      if (preselectDoctorId) setHighlightDoctorId(preselectDoctorId);
       onClearPreselect?.();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preselectClinicId]);
 
   const requestLocation = () => {
@@ -237,14 +242,25 @@ export default function SearchMapTab({
                 {selectedClinic.doctors.map((doc) => (
                   <div
                     key={doc.name}
-                    className="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3.5"
+                    className={`bg-white rounded-3xl border p-4 shadow-sm space-y-3.5 ${
+                      highlightDoctorId && doc.id === highlightDoctorId
+                        ? 'border-emerald-500 ring-2 ring-emerald-200'
+                        : 'border-slate-200'
+                    }`}
                   >
                     <div className="flex items-start gap-3">
                       <div className="w-12 h-12 rounded-2xl bg-teal-50 text-[#059669] flex items-center justify-center shrink-0">
                         <Stethoscope className="w-6 h-6" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="font-extrabold text-base text-slate-900">{doc.name}</div>
+                        <div className="font-extrabold text-base text-slate-900">
+                          {doc.name}
+                          {highlightDoctorId && doc.id === highlightDoctorId && (
+                            <span className="ml-2 align-middle text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                              Your previous doctor
+                            </span>
+                          )}
+                        </div>
                         <div className="text-sm text-[#059669] font-semibold">
                           {lang === 'ta' ? doc.specialtyTa : doc.specialty} · {doc.exp}
                         </div>
@@ -290,7 +306,7 @@ export default function SearchMapTab({
                 <button
                   key={clinic.id}
                   onClick={() => setSelectedClinicId(clinic.id)}
-                  className="w-full text-left bg-white rounded-3xl border border-slate-200 hover:border-[#059669] p-4 shadow-sm transition-all space-y-2.5"
+                  className="w-full text-left bg-white rounded-3xl border border-slate-200 hover:border-[#059669] hover:shadow-md hover:-translate-y-0.5 p-4 shadow-sm transition-all space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

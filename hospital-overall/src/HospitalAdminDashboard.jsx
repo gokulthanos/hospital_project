@@ -40,7 +40,7 @@ import {
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { clinicApi } from './clinicApi';
-import { CLINIC_INFO, WAIT_TIME_TREND } from './seedData';
+import { CLINIC_INFO, WAIT_TIME_TREND, CLINIC_CONFIG } from './seedData';
 import AdminStaffManager from './AdminStaffManager';
 import AdminPatientDrawer from './AdminPatientDrawer';
 import AdminDoctorManager from './AdminDoctorManager';
@@ -322,7 +322,7 @@ export default function HospitalAdminDashboard() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 active
-                  ? 'bg-[#1E40AF] text-white shadow-sm shadow-blue-900/20'
+                  ? 'bg-[#1E40AF] text-white shadow-md shadow-blue-900/20'
                   : 'text-slate-600 hover:bg-blue-50 hover:text-[#1E40AF]'
               }`}
             >
@@ -376,7 +376,7 @@ export default function HospitalAdminDashboard() {
 
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="no-print bg-white border-b border-slate-200 shadow-sm px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 flex-1 max-w-md">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -466,7 +466,7 @@ export default function HospitalAdminDashboard() {
         </header>
 
         {/* Main Content */}
-        <main className="p-4 sm:p-6 space-y-6 flex-1 overflow-y-auto no-print">
+        <main className="animate-page p-4 sm:p-6 space-y-6 flex-1 overflow-y-auto no-print">
           {activeNav === 'dashboard' && (
             <>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -498,7 +498,7 @@ export default function HospitalAdminDashboard() {
 
               {/* Live KPI Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                       Total Patients Seen
@@ -513,7 +513,7 @@ export default function HospitalAdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                       Average Wait Time
@@ -531,7 +531,7 @@ export default function HospitalAdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                       Doctor Idle Time
@@ -548,7 +548,7 @@ export default function HospitalAdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                       No-Shows / Skipped
@@ -901,7 +901,7 @@ export default function HospitalAdminDashboard() {
 
               {/* Bottom Row */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-                <div className="xl:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="xl:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex items-center justify-between mb-5">
                     <div>
                       <h2 className="text-base font-bold text-slate-900">Waiting Time Trend</h2>
@@ -935,7 +935,7 @@ export default function HospitalAdminDashboard() {
                   </div>
                 </div>
 
-                <div className="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <h2 className="text-base font-bold text-slate-900 mb-1">Quick Actions</h2>
                   <p className="text-xs text-slate-500 mb-4">Instant floor &amp; queue controls</p>
                   <div className="space-y-2.5">
@@ -1050,16 +1050,22 @@ export default function HospitalAdminDashboard() {
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : p.status === 'no-show'
                                 ? 'bg-rose-100 text-rose-700'
-                                : p.is_near
+                                : p.desk_arrived
                                 ? 'bg-teal-100 text-teal-700'
+                                : p.is_near
+                                ? 'bg-amber-100 text-amber-800'
                                 : 'bg-amber-50 text-amber-700'
                             }`}
                           >
-                            {p.status === 'waiting' && p.is_near ? 'ARRIVED' : p.status}
+                            {p.status === 'waiting' && p.desk_arrived
+                              ? 'ARRIVED'
+                              : p.status === 'waiting' && p.is_near
+                              ? 'ON MY WAY'
+                              : p.status}
                           </span>
                         </td>
                         <td className="px-3 py-3 text-center text-xs font-bold text-slate-600">
-                          {p.push_back_count || 0}/2
+                          {p.push_back_count || 0}/{CLINIC_CONFIG.pushBackCap}
                         </td>
                         <td className="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
                           {(p.status === 'waiting' || p.status === 'consulting') && (
@@ -1068,7 +1074,7 @@ export default function HospitalAdminDashboard() {
                                 onClick={() => toggleArrived(p.id)}
                                 className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-teal-200 bg-teal-50 text-[#0F766E]"
                               >
-                                {p.is_near ? 'Arrived ✓' : 'Mark Arrived'}
+                                {p.desk_arrived ? 'Arrived ✓' : p.is_near ? 'Confirm Arrival' : 'Mark Arrived'}
                               </button>
                               <button
                                 onClick={() => pushBackToken(p.id)}
@@ -1197,7 +1203,7 @@ export default function HospitalAdminDashboard() {
                   </tbody>
                 </table>
               </div>
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                 <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
                   <Plus className="w-4 h-4 text-[#1E40AF]" />
                   Book Appointment
@@ -1347,6 +1353,15 @@ export default function HospitalAdminDashboard() {
                 <div><strong>GSTIN:</strong> {CLINIC_INFO.gstNumber}</div>
                 <div><strong>Session:</strong> {CLINIC_INFO.session}</div>
                 <div><strong>Persistence:</strong> localStorage (Ready for Supabase swap in <code>src/clinicApi.js</code>)</div>
+              </div>
+              <div className="space-y-2 text-sm text-slate-700 bg-white p-4 rounded-xl border border-slate-200">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1E40AF]">Clinic Configuration (Super Admin stub)</div>
+                <div><strong>Clinic ID:</strong> {CLINIC_CONFIG.clinicId}</div>
+                <div><strong>Clinic Name:</strong> {CLINIC_CONFIG.clinicName}</div>
+                <div><strong>Area:</strong> {CLINIC_CONFIG.area}</div>
+                <div><strong>Max push-backs:</strong> {CLINIC_CONFIG.pushBackCap} <span className="text-slate-400">({CLINIC_CONFIG.pushBackCap + 1}rd miss = No-Show)</span></div>
+                <div><strong>Default avg consult:</strong> {CLINIC_CONFIG.defaultAvgConsultMins} min</div>
+                <p className="text-[11px] text-slate-400">Source: <code>CLINIC_CONFIG</code> in <code>seedData.js</code>, exposed via <code>clinicApi.getClinicConfig()</code> — move to a Super Admin DB table on Supabase migration.</p>
               </div>
               <button
                 onClick={resetDemoData}
