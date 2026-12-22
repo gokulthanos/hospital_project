@@ -1,544 +1,379 @@
 import React, { useMemo, useState } from 'react';
-import { FileSpreadsheet, Filter, Menu, X, UserX } from 'lucide-react';
+import { FileSpreadsheet, Filter, Receipt } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { clinicApi } from './clinicApi';
-import PatientDetails from './PatientDetails';
+
+// Amount actually collected for a pharmacy prescription at the counter.
+const rxTotal = (rx) =>
+  (rx.items || []).reduce((s, it) => s + it.qty * it.unitPrice, 0) * 1.12 +
+  (rx.labAdvance || 0);
+
+const isPharmacyPaid = (r) => r.paymentStatus === 'Paid' || r.status === 'COLLECTED';
+
+function paymentDateTime(rec) {
+  const ts = rec.paymentTimestamp;
+  if (ts) {
+    const d = new Date(ts);
+    if (!Number.isNaN(d.getTime())) {
+      return {
+        date: d.toISOString().slice(0, 10),
+        time: d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      };
+    }
+  }
+  if (rec.paymentDate) return { date: rec.paymentDate, time: rec.paymentTime || '—' };
+  if (rec.paidDate) return { date: rec.paidDate, time: rec.paidAt || '—' };
+  if (rec.paidAt) return { date: '—', time: rec.paidAt };
+  return { date: '—', time: '—' };
+}
+
+function isTodayPayment(rec) {
+  const ts = rec.paymentTimestamp;
+  if (ts) {
+    const d = new Date(ts);
+    if (!Number.isNaN(d.getTime())) {
+      const now = new Date();
+      return (
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate()
+      );
+    }
+  }
+  const dateStr = rec.paymentDate || rec.paidDate;
+  if (dateStr) {
+    const d = new Date(dateStr);
+    if (!Number.isNaN(d.getTime())) {
+      const now = new Date();
+      return (
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate()
+      );
+    }
+  }
+  // Legacy seed records store a time only ("08:49 AM") for past demo
+  // payments in today's session — count those as today.
+  if (rec.paidAt && /^\d{1,2}:\d{2}/.test(rec.paidAt)) return true;
+  return false;
+}
 
 export default function AdminBillingStats() {
   const { prescriptions, labOrders, doctors, showToast } = useClinic();
   const [view, setView] = useState('billing'); // 'billing' | 'lab-accounts' | 'pharmacy-accounts'
   const [doctorFilter, setDoctorFilter] = useState('All');
   const [methodFilter, setMethodFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
 
-  // Billing rows - only prescriptions with paymentStatus === 'Paid'
-  const billingRows = useMemo(() => {
-    return prescriptions
-      .filter((r) => r.paymentStatus === 'Paid')
-      .map((rx) => {
-        const subtotal = rx.items.reduce((s, it) => s + it.qty * it.unitPrice, 0);
-        const gst = subtotal * 0.12;
-        const labAdvance = rx.labAdvance || 0;
-        const total = subtotal + gst + labAdvance;
-        return { ...rx, subtotal, gst, labAdvance, total };
-      })
-      .filter((r) => (doctorFilter === 'All' ? true : r.doctorName === doctorFilter))
-      .filter((r) => (methodFilter === 'All' ? true : r.paymentMethod === methodFilter));
-  }, [prescriptions, doctorFilter, methodFilter]);
+  // Lab Accounts — only successfully paid lab transactions.
+  const labRows = useMemo(
+    () =>
+      labOrders
+        .filter((l) => l.paymentStatus === 'Paid')
+        .map((l) => {
+          const { date, time } = paymentDateTime(l);
+          return {
+            id: l.id,
+            patientName: l.patientName,
+            doctorName: l.orderedBy,
+            testName: l.testName,
+            paymentMethod: l.paymentMethod || '—',
+            amountPaid: l.paymentAmount ?? l.amount,
+            paymentStatus: l.paymentStatus,
+            paymentDate: date,
+            paymentTime: time,
+            _today: isTodayPayment(l),
+            _ts: Date.parse(l.paymentTimestamp || '') || 0,
+          };
+        })
+        .filter((r) => (doctorFilter === 'All' ? true : r.doctorName === doctorFilter))
+        .filter((r) => (methodFilter === 'All' ? true : r.paymentMethod === methodFilter)),
+    [labOrders, doctorFilter, methodFilter]
+  );
 
-  // Lab Accounts rows - only lab orders with paymentStatus === 'Paid'
-  const labRows = useMemo(() => {
-    return labOrders
-      .filter((l) => l.paymentStatus === 'Paid')
-      .map((l) => ({
-        id: l.id,
-        token: l.token,
-        patientName: l.patientName,
-        doctorName: l.orderedBy,
-        paymentMethod: l.paymentMethod || '—',
-        subtotal: l.amount,
-        gst: 0,
-        labAdvance: 0,
-        total: l.amount,
-        paymentStatus: l.paymentStatus,
-        paymentDate: l.paymentDate || '—',
-        paymentTime: l.paymentTime || '—',
-        testName: l.testName,
-        category: l.category,
-        orderedAt: l.orderedAt,
-      }))
-      .filter((r) => (doctorFilter === 'All' ? true : r.doctorName === doctorFilter));
-  }, [labOrders, doctorFilter]);
+  // Pharmacy Accounts — only successfully paid pharmacy transactions
+  // (actual Pharmacy Dashboard records; COLLECTED legacy rows included).
+  const pharmacyRows = useMemo(
+    () =>
+      prescriptions
+        .filter(isPharmacyPaid)
+        .map((rx) => {
+          const { date, time } = paymentDateTime(rx);
+          return {
+            id: rx.id,
+            patientName: rx.patientName,
+            doctorName: rx.doctorName,
+            medicines: (rx.items || []).map((it) => `${it.name}×${it.qty}`).join(', ') || '—',
+            paymentMethod: rx.paymentMethod || '—',
+            amountPaid: rxTotal(rx),
+            paymentStatus: 'Paid',
+            paymentDate: date,
+            paymentTime: time,
+            _today: isTodayPayment(rx),
+            _ts: Date.parse(rx.paymentTimestamp || '') || 0,
+          };
+        })
+        .filter((r) => (doctorFilter === 'All' ? true : r.doctorName === doctorFilter))
+        .filter((r) => (methodFilter === 'All' ? true : r.paymentMethod === methodFilter)),
+    [prescriptions, doctorFilter, methodFilter]
+  );
 
-  // Pharmacy Accounts rows - only prescriptions with paymentStatus === 'Paid'
-  const pharmacyRows = useMemo(() => {
-    return prescriptions
-      .filter((r) => r.paymentStatus === 'Paid')
-      .map((rx) => ({
-        id: rx.id,
-        token: rx.token,
-        patientName: rx.patientName,
-        doctorName: rx.doctorName,
-        paymentMethod: rx.paymentMethod || '—',
-        subtotal: rx.items.reduce((s, it) => s + it.qty * it.unitPrice, 0),
-        gst: (rx.items.reduce((s, it) => s + it.qty * it.unitPrice, 0) || 0) * 0.12,
-        labAdvance: rx.labAdvance || 0,
-        total: (rx.items.reduce((s, it) => s + it.qty * it.unitPrice, 0) || 0) * 1.12 + (rx.labAdvance || 0),
-        paymentStatus: rx.paymentStatus,
-        paymentDate: rx.paidAt || '—',
-        paymentTime: '—',
-        items: rx.items,
-      }));
-  }, [prescriptions, doctorFilter]);
+  // Overall Billing = Lab collected + Pharmacy collected (no duplication:
+  // billing is NOT a third list of prescriptions).
+  const labTotal = labRows.reduce((s, r) => s + r.amountPaid, 0);
+  const pharmacyTotal = pharmacyRows.reduce((s, r) => s + r.amountPaid, 0);
+  const todayLabTotal = labRows.filter((r) => r._today).reduce((s, r) => s + r.amountPaid, 0);
+  const todayPharmacyTotal = pharmacyRows.filter((r) => r._today).reduce((s, r) => s + r.amountPaid, 0);
+  const todayTotal = todayLabTotal + todayPharmacyTotal;
+  const overallTotal = labTotal + pharmacyTotal;
 
-  const totals = useMemo(() => {
-    let subtotal = 0;
-    let gst = 0;
-    let lab = 0;
-    let grand = 0;
+  // Full payment history: every paid Lab + Pharmacy transaction, latest first.
+  const allPayments = [
+    ...labRows.map((r) => ({ ...r, type: 'Lab', details: r.testName })),
+    ...pharmacyRows.map((r) => ({ ...r, type: 'Pharmacy', details: r.medicines })),
+  ].sort((a, b) => b._ts - a._ts);
 
-    // Billing totals
-    billingRows.forEach((r) => {
-      subtotal += r.subtotal;
-      gst += r.gst;
-      lab += r.labAdvance;
-      grand += r.total;
-    });
-
-    // Lab Accounts totals
-    labRows.forEach((r) => {
-      subtotal += r.subtotal;
-      gst += r.gst;
-      lab += r.labAdvance;
-      grand += r.total;
-    });
-
-    // Pharmacy Accounts totals
-    pharmacyRows.forEach((r) => {
-      subtotal += r.subtotal;
-      gst += r.gst;
-      lab += r.labAdvance;
-      grand += r.total;
-    });
-
-    return { subtotal, gst, lab, grand };
-  }, [billingRows, labRows, pharmacyRows]);
-
-  const byMethod = useMemo(() => {
-    const methods = ['UPI', 'Cash', 'Card'];
-    const result = {};
-    methods.forEach((m) => {
-      const billingCount = billingRows.filter((r) => r.paymentMethod === m).length;
-      const labCount = labRows.filter((r) => r.paymentMethod === m).length;
-      const pharmacyCount = pharmacyRows.filter((r) => r.paymentMethod === m).length;
-      result[m] = {
-        total: [
-          ...billingRows.filter((r) => r.paymentMethod === m).map((r) => r.total),
-          ...labRows.filter((r) => r.paymentMethod === m).map((r) => r.total),
-          ...pharmacyRows.filter((r) => r.paymentMethod === m).map((r) => r.total),
-        ].reduce((a, b) => a + b, 0),
-        count: billingCount + labCount + pharmacyCount,
-      };
-    });
-    return result;
-  }, [billingRows, labRows, pharmacyRows]);
-
-  const exportBillingCsv = () => {
-    const rows = [];
-    if (view === 'billing') {
-      billingRows.forEach((r) => {
-        rows.push({
-          Token: r.token,
-          Patient: r.patientName,
-          Doctor: r.doctorName,
-          PaymentMethod: r.paymentMethod,
-          Status: r.status,
-          Subtotal: r.subtotal.toFixed(2),
-          GST_12: r.gst.toFixed(2),
-          LabAdvance: r.labAdvance.toFixed(2),
-          GrandTotal: r.total.toFixed(2),
-          PaidAt: r.paidAt || '-',
-        });
-      });
-    } else if (view === 'lab-accounts') {
-      labRows.forEach((r) => {
-        rows.push({
-          Token: r.token,
-          Patient: r.patientName,
-          Doctor: r.doctorName,
-          PaymentMethod: r.paymentMethod,
-          Subtotal: r.subtotal.toFixed(2),
-          GST_12: r.gst.toFixed(2),
-          LabAdvance: r.labAdvance.toFixed(2),
-          GrandTotal: r.total.toFixed(2),
-          PaidAt: r.paymentDate || '-',
-        });
-      });
-    } else if (view === 'pharmacy-accounts') {
-      pharmacyRows.forEach((r) => {
-        rows.push({
-          Token: r.token,
-          Patient: r.patientName,
-          Doctor: r.doctorName,
-          PaymentMethod: r.paymentMethod,
-          Subtotal: r.subtotal.toFixed(2),
-          GST_12: r.gst.toFixed(2),
-          LabAdvance: r.labAdvance.toFixed(2),
-          GrandTotal: r.total.toFixed(2),
-          PaidAt: r.paymentDate || '-',
-        });
-      });
-    }
-    clinicApi.exportCsv(
-      `cauvery-billing-stats-${new Date().toISOString().slice(0, 10)}.csv`,
-      rows
-    );
+  const exportCsv = () => {
+    const rows =
+      view === 'lab-accounts'
+        ? labRows.map((r) => ({
+            Patient: r.patientName, Doctor: r.doctorName, LabTest: r.testName,
+            PaymentMethod: r.paymentMethod, AmountPaid: r.amountPaid.toFixed(2),
+            PaymentStatus: r.paymentStatus, PaymentDate: r.paymentDate, PaymentTime: r.paymentTime,
+          }))
+        : view === 'pharmacy-accounts'
+        ? pharmacyRows.map((r) => ({
+            Patient: r.patientName, Doctor: r.doctorName, Medicines: r.medicines,
+            PaymentMethod: r.paymentMethod, AmountPaid: r.amountPaid.toFixed(2),
+            PaymentStatus: r.paymentStatus, PaymentDate: r.paymentDate, PaymentTime: r.paymentTime,
+          }))
+        : [
+            ...labRows.map((r) => ({ Type: 'Lab', Patient: r.patientName, Doctor: r.doctorName, Details: r.testName, PaymentMethod: r.paymentMethod, AmountPaid: r.amountPaid.toFixed(2), PaymentDate: r.paymentDate, PaymentTime: r.paymentTime })),
+            ...pharmacyRows.map((r) => ({ Type: 'Pharmacy', Patient: r.patientName, Doctor: r.doctorName, Details: r.medicines, PaymentMethod: r.paymentMethod, AmountPaid: r.amountPaid.toFixed(2), PaymentDate: r.paymentDate, PaymentTime: r.paymentTime })),
+          ];
+    clinicApi.exportCsv(`cauvery-${view}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     showToast('Billing CSV exported');
   };
 
+  const tabBtn = (id, label) => (
+    <button
+      onClick={() => {
+        setView(id);
+        // Overall Billing always shows the full, unfiltered payment history
+        setDoctorFilter('All');
+        setMethodFilter('All');
+      }}
+      className={`px-4 py-2 rounded-xl border ${view === id ? 'border-[#1E40AF] text-[#1E40AF] bg-slate-100' : 'border-slate-300 text-slate-500 bg-white'}`}
+    >
+      {label}
+    </button>
+  );
+
+  const filterBar = (title) => (
+    <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <Filter className="w-4 h-4 text-[#1E40AF]" /> {title}
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <select value={doctorFilter} onChange={(e) => setDoctorFilter(e.target.value)} className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white">
+          <option value="All">All Doctors</option>
+          {doctors.map((d) => (
+            <option key={d.id} value={d.name}>{d.name}</option>
+          ))}
+        </select>
+        <select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white">
+          <option value="All">All Payments</option>
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
+          <option value="Card">Card</option>
+        </select>
+        <button onClick={exportCsv} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-bold">
+          <FileSpreadsheet className="w-3.5 h-3.5" /> Export CSV
+        </button>
+      </div>
+    </div>
+  );
+
+  const paidBadge = (
+    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Paid</span>
+  );
+
   return (
     <div className="space-y-5">
-      {/* Tab Navigation */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Filter className="w-4 h-4 text-[#1E40AF]" />
-            Billing &amp; Statistics
+            <Receipt className="w-4 h-4 text-[#1E40AF]" /> Billing &amp; Accounts
           </div>
-          <div className="flex gap-1">
-            <button
-              onClick={() => setView('billing')}
-              className={`px-4 py-2 rounded-xl border ${
-                view === 'billing' ? 'border-[#1E40AF] text-[#1E40AF]' : 'border-slate-300 text-slate-500'}
-              `}
-              style={{ background: view === 'billing' ? '#F3F4F6' : 'white' }}
-            >
-              Billing
-            </button>
-            <button
-              onClick={() => setView('lab-accounts')}
-              className={`px-4 py-2 rounded-xl border ${
-                view === 'lab-accounts' ? 'border-[#1E40AF] text-[#1E40AF]' : 'border-slate-300 text-slate-500'}
-              `}
-              style={{ background: view === 'lab-accounts' ? '#F3F4F6' : 'white' }}
-            >
-              Lab Accounts
-            </button>
-            <button
-              onClick={() => setView('pharmacy-accounts')}
-              className={`px-4 py-2 rounded-xl border ${
-                view === 'pharmacy-accounts' ? 'border-[#1E40AF] text-[#1E40AF]' : 'border-slate-300 text-slate-500'}
-              `}
-              style={{ background: view === 'pharmacy-accounts' ? '#F3F4F6' : 'white' }}
-            >
-              Pharmacy Accounts
-            </button>
+          <div className="flex gap-1 flex-wrap">
+            {tabBtn('billing', 'Billing')}
+            {tabBtn('lab-accounts', 'Lab Accounts')}
+            {tabBtn('pharmacy-accounts', 'Pharmacy Accounts')}
           </div>
         </div>
       </div>
 
-      {/* Section Content */}
       {view === 'billing' && (
-        <div className="py-8">
-              {byMethod && (byMethod['UPI'] || byMethod['Cash'] || byMethod['Card']) && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              {byMethod && Object.entries(byMethod).map(([method, data]) => (
-                <div
-                  key={method}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between"
-                >
-                  <div>
-                    <div className="text-xs font-bold uppercase text-slate-500">{method}</div>
-                    <div className="text-lg font-extrabold text-slate-900 mt-0.5">₹{data.total.toFixed(2)}</div>
-                  </div>
-                  <span className="text-xs font-bold bg-blue-50 text-[#1E40AF] px-2.5 py-1 rounded-full">
-                    {data.count} bill(s)
-                  </span>
-                </div>
-              ))}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Receipt className="w-4 h-4 text-[#1E40AF]" /> Billing — Overall Collection
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Lab payments + Pharmacy payments actually collected. Unpaid/pending amounts are not counted.
+          </p>
+          <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              Today&apos;s Total Collection
             </div>
-          )}
-
-          {/* Filter Bar + Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Filter className="w-4 h-4 text-[#1E40AF]" />
-                Billing &amp; Statistics Table
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <select
-                  value={doctorFilter}
-                  onChange={(e) => setDoctorFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Doctors</option>
-                  {doctors.map((d) => (
-                    <option key={d.id} value={d.name}>{d.name}</option>
-                  ))}
-                </select>
-                <select
-                  value={methodFilter}
-                  onChange={(e) => setMethodFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Payments</option>
-                  <option value="UPI">UPI</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Card">Card</option>
-                </select>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Statuses</option>
-                  <option value="Paid">Paid</option>
-                </select>
-                <button
-                  onClick={exportBillingCsv}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-bold"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                  Export CSV
-                </button>
-              </div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1">₹{todayTotal.toFixed(2)}</div>
+            <div className="text-sm text-slate-600 mt-2">
+              Lab today ₹{todayLabTotal.toFixed(2)} + Pharmacy today ₹{todayPharmacyTotal.toFixed(2)}
             </div>
+            <div className="text-xs text-slate-500 mt-1">
+              Overall collected (all time): ₹{overallTotal.toFixed(2)} · Lab ₹{labTotal.toFixed(2)} + Pharmacy ₹{pharmacyTotal.toFixed(2)}
+            </div>
+          </div>
+          <button onClick={exportCsv} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-bold">
+            <FileSpreadsheet className="w-3.5 h-3.5" /> Export CSV
+          </button>
+        </div>
+      )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="text-left px-5 py-3">Token</th>
-                    <th className="text-left px-3 py-3">Patient</th>
-                    <th className="text-left px-3 py-3">Doctor</th>
-                    <th className="text-center px-3 py-3">Method</th>
-                    <th className="text-right px-3 py-3">Subtotal</th>
-                    <th className="text-right px-3 py-3">GST 12%</th>
-                    <th className="text-right px-3 py-3">Lab Adv</th>
-                    <th className="text-right px-3 py-3">Total</th>
-                    <th className="text-center px-5 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {billingRows.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="px-5 py-8 text-center text-xs text-slate-400">
-                        No invoices match the selected filters.
+      {view === 'billing' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100">
+            <div className="text-sm font-bold text-slate-900">All Payment History</div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Every successfully paid Lab and Pharmacy transaction ({allPayments.length} payment(s), latest first).
+            </p>
+          </div>
+          <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 sticky top-0">
+                <tr>
+                  <th className="text-left px-3 py-3">Date</th>
+                  <th className="text-left px-3 py-3">Time</th>
+                  <th className="text-left px-3 py-3">Patient Name</th>
+                  <th className="text-left px-3 py-3">Doctor Name</th>
+                  <th className="text-left px-3 py-3">Type</th>
+                  <th className="text-left px-3 py-3">Lab Test / Medicines</th>
+                  <th className="text-left px-3 py-3">Payment Method</th>
+                  <th className="text-right px-3 py-3">Amount Paid</th>
+                  <th className="text-left px-3 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {allPayments.length === 0 ? (
+                  <tr><td colSpan={9} className="px-5 py-8 text-center text-xs text-slate-400">No payments collected yet. Paid Lab and Pharmacy transactions will appear here automatically.</td></tr>
+                ) : (
+                  allPayments.map((r) => (
+                    <tr key={`${r.type}-${r.id}`} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">{r.paymentDate}</td>
+                      <td className="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">{r.paymentTime}</td>
+                      <td className="px-3 py-3 font-semibold text-slate-900">{r.patientName}</td>
+                      <td className="px-3 py-3 text-xs text-slate-600">{r.doctorName}</td>
+                      <td className="px-3 py-3">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${r.type === 'Lab' ? 'bg-blue-50 text-[#1E40AF]' : 'bg-teal-50 text-[#0F766E]'}`}>
+                          {r.type}
+                        </span>
                       </td>
+                      <td className="px-3 py-3 text-xs text-slate-600 max-w-xs">{r.details}</td>
+                      <td className="px-3 py-3 text-xs font-semibold">{r.paymentMethod}</td>
+                      <td className="px-3 py-3 text-right font-semibold">₹{r.amountPaid.toFixed(2)}</td>
+                      <td className="px-3 py-3">{paidBadge}</td>
                     </tr>
-                  ) : (
-                    billingRows.map((r) => (
-                      <tr key={r.id} className="hover:bg-slate-50">
-                        <td className="px-5 py-3 font-mono font-bold text-[#1E40AF]">{r.token}</td>
-                        <td className="px-3 py-3 font-semibold text-slate-900">{r.patientName}</td>
-                        <td className="px-3 py-3 text-xs text-slate-600">{r.doctorName}</td>
-                        <td className="px-3 py-3 text-center text-xs font-semibold">{r.paymentMethod}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.subtotal.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.gst.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.labAdvance.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right font-extrabold text-slate-900">₹{r.total.toFixed(2)}</td>
-                        <td className="px-5 py-3 text-center">
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              r.status === 'COLLECTED'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {r.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+              {allPayments.length > 0 && (
+                <tfoot>
+                  <tr className="bg-slate-50 font-bold text-slate-900">
+                    <td colSpan={7} className="px-3 py-3 text-right text-xs">Overall Total Collected</td>
+                    <td className="px-3 py-3 text-right">₹{overallTotal.toFixed(2)}</td>
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
+            </table>
           </div>
         </div>
       )}
 
       {view === 'lab-accounts' && (
-        <div className="py-8">
-          <h3 className="text-base font-bold text-slate-900 mb-4">Lab Accounts</h3>
-          <p className="text-sm text-slate-500 mb-4">
-            Showing only successfully collected lab payments
-          </p>
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Filter className="w-4 h-4 text-[#1E40AF]" />
-                Lab Payment Records
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <select
-                  value={doctorFilter}
-                  onChange={(e) => setDoctorFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Doctors</option>
-                  {doctors.map((d) => (
-                    <option key={d.id} value={d.name}>{d.name}</option>
-                  ))}
-                </select>
-                <select
-                  value={methodFilter}
-                  onChange={(e) => setMethodFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Payments</option>
-                  <option value="UPI">UPI</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Card">Card</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="text-left px-3 py-3">Patient Name</th>
-                    <th className="text-left px-3 py-3">Doctor Name</th>
-                    <th className="text-left px-3 py-3">Payment Method</th>
-                    <th className="text-right px-3 py-3">Subtotal</th>
-                    <th className="text-right px-3 py-3">GST</th>
-                    <th className="text-right px-3 py-3">Total Amount</th>
-                    <th className="text-left px-3 py-3">Payment Status</th>
-                    <th className="text-left px-3 py-3">Payment Date</th>
-                    <th className="text-left px-3 py-3">Payment Time</th>
-                    <th className="text-center px-3 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {labRows.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="px-5 py-8 text-center text-xs text-slate-400">
-                        No lab payment records match the selected filters.
-                      </td>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          {filterBar('Lab Accounts — collected lab payments')}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="text-left px-3 py-3">Patient Name</th>
+                  <th className="text-left px-3 py-3">Doctor Name</th>
+                  <th className="text-left px-3 py-3">Lab Test Name</th>
+                  <th className="text-left px-3 py-3">Payment Method</th>
+                  <th className="text-right px-3 py-3">Amount Paid</th>
+                  <th className="text-left px-3 py-3">Payment Status</th>
+                  <th className="text-left px-3 py-3">Payment Date</th>
+                  <th className="text-left px-3 py-3">Payment Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {labRows.length === 0 ? (
+                  <tr><td colSpan={8} className="px-5 py-8 text-center text-xs text-slate-400">No collected lab payments yet. Collect a payment from Lab Status (Ready for Collection) and it will appear here.</td></tr>
+                ) : (
+                  labRows.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 font-semibold text-slate-900">{r.patientName}</td>
+                      <td className="px-3 py-3 text-xs text-slate-600">{r.doctorName}</td>
+                      <td className="px-3 py-3 text-xs text-slate-600">{r.testName}</td>
+                      <td className="px-3 py-3 text-xs font-semibold">{r.paymentMethod}</td>
+                      <td className="px-3 py-3 text-right font-semibold">₹{r.amountPaid.toFixed(2)}</td>
+                      <td className="px-3 py-3">{paidBadge}</td>
+                      <td className="px-3 py-3 text-xs text-slate-500">{r.paymentDate}</td>
+                      <td className="px-3 py-3 text-xs text-slate-500">{r.paymentTime}</td>
                     </tr>
-                  ) : (
-                    labRows.map((r) => (
-                      <tr key={r.id} className="hover:bg-slate-50">
-                        <td className="px-3 py-3 font-semibold text-slate-900">
-                          {r.patientName}
-                          <br />
-                          <small className="text-[10px] text-slate-400">{r.testName}</small>
-                        </td>
-                        <td className="px-3 py-3 text-xs text-slate-600">{r.doctorName}</td>
-                        <td className="px-3 py-3 text-center text-xs font-semibold">{r.paymentMethod}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.subtotal.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.gst.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right font-semibold">₹{r.total.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-left">
-                          <span
-                            className={`text-[9px] font-bold px-2 py-1 rounded-full ${
-                              r.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {r.paymentStatus}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-left text-[10px] text-slate-500">{r.paymentDate}</td>
-                        <td className="px-3 py-3 text-left text-[10px] text-slate-500">{r.paymentTime}</td>
-                        <td className="px-3 py-3 text-center">
-                          <button
-                            onClick={() => showToast(`View patient: ${r.patientName}`)}
-                            className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded border border-[#1E40AF] text-[#1E40AF] hover:bg-blue-50"
-                            title="View patient profile"
-                          >
-                            <UserX className="w-3 h-3" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
       {view === 'pharmacy-accounts' && (
-        <div className="py-8">
-          <h3 className="text-base font-bold text-slate-900 mb-4">Pharmacy Accounts</h3>
-          <p className="text-sm text-slate-500 mb-4">
-            Showing only successfully collected pharmacy payments
-          </p>
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Filter className="w-4 h-4 text-[#1E40AF]" />
-                Pharmacy Payment Records
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <select
-                  value={doctorFilter}
-                  onChange={(e) => setDoctorFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Doctors</option>
-                  {doctors.map((d) => (
-                    <option key={d.id} value={d.name}>{d.name}</option>
-                  ))}
-                </select>
-                <select
-                  value={methodFilter}
-                  onChange={(e) => setMethodFilter(e.target.value)}
-                  className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white"
-                >
-                  <option value="All">All Payments</option>
-                  <option value="UPI">UPI</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Card">Card</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="text-left px-3 py-3">Patient Name</th>
-                    <th className="text-left px-3 py-3">Doctor Name</th>
-                    <th className="text-left px-3 py-3">Payment Method</th>
-                    <th className="text-right px-3 py-3">Subtotal</th>
-                    <th className="text-right px-3 py-3">GST</th>
-                    <th className="text-right px-3 py-3">Total Amount</th>
-                    <th className="text-left px-3 py-3">Payment Status</th>
-                    <th className="text-left px-3 py-3">Payment Date</th>
-                    <th className="text-left px-3 py-3">Payment Time</th>
-                    <th className="text-center px-3 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {pharmacyRows.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="px-5 py-8 text-center text-xs text-slate-400">
-                        No pharmacy payment records match the selected filters.
-                      </td>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          {filterBar('Pharmacy Accounts — collected pharmacy payments')}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="text-left px-3 py-3">Patient Name</th>
+                  <th className="text-left px-3 py-3">Doctor Name</th>
+                  <th className="text-left px-3 py-3">Medicines / Prescription Details</th>
+                  <th className="text-left px-3 py-3">Payment Method</th>
+                  <th className="text-right px-3 py-3">Amount Paid</th>
+                  <th className="text-left px-3 py-3">Payment Status</th>
+                  <th className="text-left px-3 py-3">Payment Date</th>
+                  <th className="text-left px-3 py-3">Payment Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {pharmacyRows.length === 0 ? (
+                  <tr><td colSpan={8} className="px-5 py-8 text-center text-xs text-slate-400">No collected pharmacy payments yet.</td></tr>
+                ) : (
+                  pharmacyRows.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 font-semibold text-slate-900">{r.patientName}</td>
+                      <td className="px-3 py-3 text-xs text-slate-600">{r.doctorName}</td>
+                      <td className="px-3 py-3 text-xs text-slate-600 max-w-xs">{r.medicines}</td>
+                      <td className="px-3 py-3 text-xs font-semibold">{r.paymentMethod}</td>
+                      <td className="px-3 py-3 text-right font-semibold">₹{r.amountPaid.toFixed(2)}</td>
+                      <td className="px-3 py-3">{paidBadge}</td>
+                      <td className="px-3 py-3 text-xs text-slate-500">{r.paymentDate}</td>
+                      <td className="px-3 py-3 text-xs text-slate-500">{r.paymentTime}</td>
                     </tr>
-                  ) : (
-                    pharmacyRows.map((r) => (
-                      <tr key={r.id} className="hover:bg-slate-50">
-                        <td className="px-3 py-3 font-semibold text-slate-900">
-                          {r.patientName}
-                          <br />
-                          <small className="text-[10px] text-slate-400">{r.items?.length > 0 ? r.items.map((it) => it.name + '×' + it.qty).join(', ') : '—'}</small>
-                        </td>
-                        <td className="px-3 py-3 text-xs text-slate-600">{r.doctorName}</td>
-                        <td className="px-3 py-3 text-center text-xs font-semibold">{r.paymentMethod}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.subtotal.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right text-xs">₹{r.gst.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-right font-semibold">₹{r.total.toFixed(2)}</td>
-                        <td className="px-3 py-3 text-left">
-                          <span
-                            className={`text-[9px] font-bold px-2 py-1 rounded-full ${
-                              r.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {r.paymentStatus}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-left text-[10px] text-slate-500">{r.paymentDate}</td>
-                        <td className="px-3 py-3 text-left text-[10px] text-slate-500">{r.paymentTime}</td>
-                        <td className="px-3 py-3 text-center">
-                          <button
-                            onClick={() => showToast(`View patient: ${r.patientName}`)}
-                            className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded border border-[#1E40AF] text-[#1E40AF] hover:bg-blue-50"
-                            title="View patient profile"
-                          >
-                            <UserX className="w-3 h-3" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

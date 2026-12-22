@@ -99,6 +99,18 @@ export function ClinicProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  // Optional demo sync server (node sync-server.mjs): shares state with
+  // the Hospital app, which is a different origin (separate localStorage).
+  useEffect(() => {
+    if (!clinicApi.startStateSync) return undefined;
+    return clinicApi.startStateSync((remote) => {
+      setData((prev) => {
+        if (!remote || !Array.isArray(remote.doctors) || !Array.isArray(remote.queue)) return prev;
+        return JSON.stringify(prev) === JSON.stringify(remote) ? prev : remote;
+      });
+    });
+  }, []);
+
   const showToast = (message, tone = 'success') => {
     const id = Date.now() + Math.random();
     setToast({ message, tone, id });

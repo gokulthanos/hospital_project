@@ -62,7 +62,7 @@ export default function LabReportsTab({ t }) {
       {/* Lab Helpdesk Contact */}
       <div className="bg-teal-50 border border-teal-200 rounded-3xl p-4 flex items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-extrabold text-[#0F766E]">{t.labHelpdesk}</div>
+          <div className="text-xs font-extrabold text-[#059669]">{t.labHelpdesk}</div>
           <div className="text-base font-extrabold text-slate-900 mt-0.5">
             {CLINIC_INFO.labHelpdesk}
           </div>
@@ -70,7 +70,7 @@ export default function LabReportsTab({ t }) {
         </div>
         <a
           href={`tel:${CLINIC_INFO.labHelpdesk}`}
-          className="w-12 h-12 rounded-full bg-[#0F766E] text-white flex items-center justify-center shadow"
+          className="w-12 h-12 rounded-full bg-[#059669] text-white flex items-center justify-center shadow"
           aria-label="Call Lab Helpdesk"
         >
           <PhoneCall className="w-5 h-5" />

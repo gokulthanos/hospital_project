@@ -37,9 +37,7 @@ export default function LabPaymentPopup() {
         <div className="flex items-center justify-between mb-6 border-b border-slate-100 pb-6">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Collect Lab Payment</h2>
-            <p className="text-sm text-slate-500">
-              {lab ? `Token: ${lab.token} - ${testName}` : ''}
-            </p>
+            <p className="text-sm text-slate-500">{lab ? testName : ''}</p>
           </div>
           <button
             onClick={handleClose}
@@ -65,8 +63,16 @@ export default function LabPaymentPopup() {
             <div className="font-medium text-slate-900">{orderedBy}</div>
           </div>
           <div>
-            <div className="text-slate-500 uppercase tracking-wider text-xs mb-1">Amount</div>
-            <div className="font-extrabold text-2xl text-[#1E40AF]">₹{amount}</div>
+            <div className="text-slate-500 uppercase tracking-wider text-xs mb-1">Fee / Subtotal</div>
+            <div className="font-bold text-slate-900">₹{Number(amount).toFixed(2)}</div>
+          </div>
+          <div>
+            <div className="text-slate-500 uppercase tracking-wider text-xs mb-1">GST</div>
+            <div className="font-medium text-slate-900">Included</div>
+          </div>
+          <div>
+            <div className="text-slate-500 uppercase tracking-wider text-xs mb-1">Total Amount</div>
+            <div className="font-extrabold text-2xl text-[#1E40AF]">₹{Number(amount).toFixed(2)}</div>
           </div>
         </div>
 
