@@ -918,6 +918,7 @@ export const INITIAL_CLINICS = [
 ];
 
 export const INITIAL_PATIENT_PROFILE = {
+  patientId: 'PT-211409',
   name: 'Vignesh K.',
   age: 34,
   gender: 'Male',

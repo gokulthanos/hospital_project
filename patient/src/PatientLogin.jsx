@@ -1,20 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   ShieldCheck,
-  Phone,
-  Mail,
   ArrowRight,
-  CheckCircle2,
   UserPlus,
   LogIn,
-  Stethoscope,
-  MapPin,
-  Clock,
-  Languages,
-  Star,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
-import { formatIndianPhone, isValidIndianMobile, isValidEmail, digitsOnly } from './phone';
+import { formatIndianPhone, isValidIndianMobile, isValidEmail, digitsOnly, phoneDigits } from './phone';
 
 // Demo mode only: OTPs are generated per attempt and shown in a toast
 // (there is no SMS/email provider yet). Set VITE_SHOW_DEMO=false in
@@ -23,8 +15,10 @@ const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO !== 'false';
 const genOtp = () => String(Math.floor(1000 + Math.random() * 9000));
 
 const inputCls =
-  'w-full px-4 py-3 text-base font-medium border border-emerald-200 rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900';
+  'w-full min-h-[48px] px-4 py-3 text-base font-medium border border-slate-200 rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E] text-slate-900';
 const labelCls = 'block text-sm font-bold text-slate-800 mb-1.5';
+const sectionCls = 'space-y-4 min-w-0 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4 sm:p-5';
+const legendCls = 'text-xs font-extrabold uppercase tracking-wider text-[#0F766E]';
 
 function YesNo({ label, value, onChange, detail, onDetail, detailPlaceholder }) {
   return (
@@ -35,10 +29,11 @@ function YesNo({ label, value, onChange, detail, onDetail, detailPlaceholder }) 
           <button
             key={opt}
             type="button"
+            aria-pressed={value === (opt === 'Yes')}
             onClick={() => onChange(opt === 'Yes')}
-            className={`flex-1 py-2.5 rounded-xl text-sm font-bold border-2 transition-all ${
+            className={`flex-1 min-h-[48px] py-2.5 rounded-xl text-base font-bold border-2 transition-all ${
               value === (opt === 'Yes')
-                ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                ? 'border-[#0F766E] bg-teal-50 text-[#0F766E]'
                 : 'border-slate-200 text-slate-500 bg-white'
             }`}
           >
@@ -59,10 +54,10 @@ function YesNo({ label, value, onChange, detail, onDetail, detailPlaceholder }) 
 }
 
 export default function PatientLogin({ onEntered }) {
-  const { patientProfile, updatePatientProfile, showToast, clinics } = useClinic();
+  const { patientProfile, updatePatientProfile, showToast } = useClinic();
   const [view, setView] = useState('home'); // home | register
   const [homeMode, setHomeMode] = useState('new'); // 'new' | 'existing' (segmented toggle)
-  const [contact, setContact] = useState('');
+  const [contact, setContact] = useState(''); // 10 national digits; +91 is fixed
   const [otp, setOtp] = useState('');
   const [expectedOtp, setExpectedOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -104,12 +99,7 @@ export default function PatientLogin({ onEntered }) {
   const sendOtp = (e) => {
     e.preventDefault();
     if (!contact.trim()) return;
-    if (contact.includes('@')) {
-      if (!isValidEmail(contact)) {
-        showToast('Please enter a valid email address.', 'warning');
-        return;
-      }
-    } else if (!isValidIndianMobile(contact)) {
+    if (!isValidIndianMobile(contact)) {
       showToast('Please enter a valid 10-digit mobile number (starting 6–9).', 'warning');
       return;
     }
@@ -117,7 +107,7 @@ export default function PatientLogin({ onEntered }) {
     setExpectedOtp(code);
     setOtpSent(true);
     setOtp('');
-    showToast(`Demo OTP sent to ${contact.trim()}: ${code}`);
+    showToast(`Demo OTP sent to ${formatIndianPhone(contact)}: ${code}`);
   };
 
   const verifyOtp = (e) => {
@@ -127,20 +117,18 @@ export default function PatientLogin({ onEntered }) {
       return;
     }
     if (homeMode === 'new') {
-      // Pre-fill contact-derived fields, then open registration
-      const isEmail = contact.includes('@');
+      // Pre-fill phone fields, then open registration
+      const phone = formatIndianPhone(contact);
       setForm((f) => ({
         ...f,
-        ...(isEmail ? { email: contact.trim() } : { whatsappPhone: contact.trim(), smsPhone: contact.trim() }),
+        whatsappPhone: phone,
+        smsPhone: phone,
       }));
       setView('register');
     } else {
       // Existing patient: retrieve saved profile, do not re-register.
-      // Only update the phone/email used for login; keep stored profile intact.
-      const isEmail = contact.includes('@');
-      updatePatientProfile(
-        isEmail ? { email: contact.trim() } : { phone: contact.trim() }
-      );
+      // Only update the phone used for login; keep stored profile intact.
+      updatePatientProfile({ phone: formatIndianPhone(contact) });
       showToast('Signed in to Patient Portal');
       onEntered();
     }
@@ -194,131 +182,96 @@ export default function PatientLogin({ onEntered }) {
     onEntered();
   };
 
-  const pilotClinic = clinics?.find((c) => c.isPilot) || clinics?.[0];
-
   return (
-    <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-[#f3faf5]">
-      <div className={`animate-page w-full ${view === 'register' ? 'max-w-3xl' : 'max-w-4xl'} grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden`}>
-        {/* Branding side (Option A split-screen panel) */}
-        {view !== 'register' && (
-        <div className="relative overflow-hidden md:col-span-5 bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white p-6 sm:p-8 flex flex-col justify-between">
-          <Stethoscope className="absolute -right-10 -bottom-10 w-52 h-52 text-white/10 rotate-12 pointer-events-none" />
-          <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 pointer-events-none" />
-          <div className="absolute top-24 -left-20 w-40 h-40 rounded-full bg-white/10 pointer-events-none" />
-          <div className="relative space-y-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white text-emerald-700 font-extrabold text-lg flex items-center justify-center shadow-sm">O</div>
-              <div>
-                <div className="font-extrabold leading-none">Cauvery Care</div>
-                <div className="text-[11px] text-emerald-100 mt-0.5">ORDINENS TECH · Coimbatore</div>
-              </div>
-            </div>
-            <h1 className="text-2xl sm:text-[28px] font-extrabold leading-tight">
-              Your clinic visit, without the waiting-room chaos.
-            </h1>
-            <p className="hidden sm:block text-sm text-emerald-50 leading-relaxed">
-              Register in a minute, find nearby clinics, join the live queue from home, and track every step till you collect your medicines.
-            </p>
-            <div className="hidden sm:block space-y-2.5 pt-1">
-              {[
-                { icon: MapPin, text: 'Registered clinics near you on a live map' },
-                { icon: Clock, text: 'Live queue position & travel-aware leave-by alert' },
-                { icon: CheckCircle2, text: 'Visit milestones synced with clinic, doctor & pharmacy' },
-                { icon: Languages, text: 'English & தமிழ் on every page' },
-              ].map(({ icon: Icon, text }) => (
-                <div key={text} className="flex items-center gap-3 bg-white/10 border border-white/15 rounded-xl px-3.5 py-2.5">
-                  <Icon className="w-4 h-4 shrink-0 text-emerald-100" />
-                  <span className="text-xs font-semibold text-emerald-50">{text}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="relative mt-6 sm:mt-8 space-y-3">
-            {pilotClinic && (
-              <div className="flex items-center gap-2.5 bg-white text-slate-800 rounded-2xl px-3.5 py-2.5 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="text-xs font-bold truncate">Live now · {pilotClinic.name} · ~{pilotClinic.waitRange} wait</span>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-emerald-50">
-              <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" /> 4.8 patient rating</span>
-              <span>No app download</span>
-              <span className="inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> DPDP protected</span>
-            </div>
+    <div className="flex-1 flex items-start justify-center p-3 sm:p-6 bg-[#F8FAFC] min-w-0">
+      <div className={`animate-page w-full min-w-0 ${view === 'register' ? 'max-w-3xl' : 'max-w-lg'} bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden`}>
+        <div className="bg-[#0F766E] text-white px-4 sm:px-6 py-4 flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-white text-[#0F766E] font-extrabold text-lg flex items-center justify-center shrink-0">O</div>
+          <div>
+            <div className="font-extrabold leading-none">Cauvery Care</div>
+            <div className="text-xs text-teal-50 mt-0.5">ORDINENS TECH · Coimbatore</div>
           </div>
         </div>
-        )}
 
-        <div className={view === 'register' ? 'md:col-span-12 p-6 sm:p-8' : 'md:col-span-7 p-6 sm:p-8'}>
+        <div className="p-4 min-[420px]:p-6 sm:p-8 min-w-0">
           {view === 'home' && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-2xl font-extrabold text-slate-900">{homeMode === 'new' ? 'New Patient – Sign In' : 'Already have access? Login'}</h2>
-                <p className="text-sm text-slate-500 mt-1">{homeMode === 'new' ? 'First time here? Verify with an OTP, then complete a short registration.' : 'Sign in with your registered phone or email — your profile loads automatically, no registration needed.'}</p>
+                <h1 className="text-[22px] sm:text-2xl font-extrabold text-slate-900 break-words">{homeMode === 'new' ? 'New Patient Sign-In' : 'Existing Patient Login'}</h1>
+                <p className="text-base text-slate-500 mt-1">{homeMode === 'new' ? 'First time here? Verify with an OTP, then complete a short registration.' : 'Sign in with your registered phone number — your profile loads automatically, no registration needed.'}</p>
               </div>
 
-              <div className="flex bg-emerald-50 border border-emerald-100 p-1 rounded-2xl" role="tablist" aria-label="Login type">
+              <div className="flex flex-col min-[420px]:flex-row bg-[#F8FAFC] border border-slate-200 p-1 rounded-2xl" role="tablist" aria-label="Login type">
                 <button
                   type="button" role="tab" aria-selected={homeMode === 'new'}
                   onClick={() => { setHomeMode('new'); setOtpSent(false); }}
-                  className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${homeMode === 'new' ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-800 hover:bg-white'}`}
+                  className={`flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-2 py-2.5 rounded-xl text-sm leading-tight text-center font-bold transition-all ${homeMode === 'new' ? 'bg-[#0F766E] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}
                 >
-                  <UserPlus className="w-4 h-4" /> New Patient
+                  <UserPlus className="w-4 h-4 shrink-0" /> <span>New Patient Sign-In</span>
                 </button>
                 <button
                   type="button" role="tab" aria-selected={homeMode === 'existing'}
                   onClick={() => { setHomeMode('existing'); setOtpSent(false); }}
-                  className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${homeMode === 'existing' ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-800 hover:bg-white'}`}
+                  className={`flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-2 py-2.5 rounded-xl text-sm leading-tight text-center font-bold transition-all ${homeMode === 'existing' ? 'bg-[#0F766E] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}
                 >
-                  <LogIn className="w-4 h-4" /> Existing Login
+                  <LogIn className="w-4 h-4 shrink-0" /> <span>Existing Patient Login</span>
                 </button>
               </div>
 
               {!otpSent ? (
                 <form onSubmit={sendOtp} className="space-y-4">
                   <div>
-                    <label className={labelCls}>Phone number or email address</label>
-                    <div className="relative">
-                      {contact.includes('@') ? (
-                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      ) : (
-                        <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      )}
-                      <input required inputMode={contact.includes('@') ? 'email' : 'tel'} value={contact} onChange={(e) => { const v = e.target.value; setContact(v.includes('@') || contact.includes('@') ? v : formatIndianPhone(v)); }} placeholder="+91 98422 XXXXX or you@email.com" className={`${inputCls} pl-10`} />
+                    <label className={labelCls} htmlFor="login-phone">Mobile Number</label>
+                    <div className="flex min-h-[48px] w-full border border-slate-200 rounded-2xl bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0F766E]">
+                      <span className="flex items-center px-4 bg-[#F8FAFC] border-r border-slate-200 text-base font-extrabold text-slate-700 shrink-0" aria-hidden="true">+91</span>
+                      <input
+                        id="login-phone"
+                        required
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        maxLength={10}
+                        value={contact}
+                        onChange={(e) => setContact(phoneDigits(e.target.value))}
+                        placeholder="98422 XXXXX"
+                        className="flex-1 min-w-0 min-h-[48px] px-4 text-base font-medium focus:outline-none text-slate-900"
+                      />
                     </div>
+                    <p className="text-sm text-slate-400 mt-1.5">Enter your 10-digit mobile number.</p>
                   </div>
-                  <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition-colors">
+                  <button type="submit" className="w-full min-h-[48px] bg-[#0F766E] hover:bg-[#115E59] text-white text-base font-extrabold px-4 py-3.5 rounded-2xl shadow-sm transition-colors">
                     Send OTP
                   </button>
-                  {homeMode === 'new' && <p className="text-xs text-slate-400 text-center">After OTP verification you will complete the registration form.</p>}
+                  {homeMode === 'new' && <p className="text-sm text-slate-400 text-center">After OTP verification you will complete the registration form.</p>}
                 </form>
               ) : (
                 <form onSubmit={verifyOtp} className="space-y-4">
-                  <p className="text-sm text-slate-600">
-                    OTP sent to <strong className="text-slate-900">{contact}</strong>{' ' }
-                    <button type="button" onClick={() => setOtpSent(false)} className="text-emerald-700 font-bold underline">Edit</button>
+                  <p className="text-base text-slate-600">
+                    OTP sent to <strong className="text-slate-900">{formatIndianPhone(contact)}</strong>{' '}
+                    <button type="button" onClick={() => setOtpSent(false)} className="text-[#0F766E] font-bold underline">Edit</button>
                   </p>
                   <div>
-                    <label className={labelCls}>Enter 4-digit OTP</label>
-                    <input required inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={otp} onChange={(e) => setOtp(digitsOnly(e.target.value, 4))} placeholder="Enter OTP" className={`${inputCls} text-center text-2xl font-mono tracking-[0.5em] font-extrabold`} />
+                    <label className={labelCls} htmlFor="login-otp">Enter 4-digit OTP</label>
+                    <input id="login-otp" required inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={otp} onChange={(e) => setOtp(digitsOnly(e.target.value, 4))} placeholder="Enter OTP" className={`${inputCls} text-center text-xl sm:text-2xl font-mono tracking-[0.3em] sm:tracking-[0.5em] font-extrabold`} />
                   </div>
-                  <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-colors">
-                    Verify &amp; Continue <ArrowRight className="w-4 h-4" />
+                  <button type="submit" className="w-full min-h-[48px] bg-[#0F766E] hover:bg-[#115E59] text-white text-base font-extrabold px-4 py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-colors">
+                    Verify &amp; Continue <ArrowRight className="w-5 h-5" />
                   </button>
                 </form>
               )}
 
               {SHOW_DEMO && (
-                <div className="text-center text-sm text-slate-500 pt-1">
-                  Demo access:
-                  <button type="button" onClick={enterDemo} className="text-emerald-700 font-bold hover:underline ml-1.5">Demo Patient</button>
-                  {' · '}
-                  <button type="button" onClick={enterDemo} className="text-emerald-700 font-bold hover:underline">Demo Patient (Vignesh K.)</button>
-                </div>
+                <button
+                  type="button"
+                  onClick={enterDemo}
+                  className="w-full min-h-[48px] px-4 rounded-2xl border border-slate-200 bg-white hover:bg-[#F8FAFC] text-slate-600 text-sm font-bold"
+                >
+                  Demo Patient
+                </button>
               )}
 
-              <div className="flex items-start gap-2 text-[11px] text-slate-400">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-500" />
+              <div className="flex items-start gap-2 text-sm text-slate-400">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#0F766E]" />
                 <span>Protected under India DPDP Act. We only store essential queue &amp; visit data with your consent.</span>
               </div>
             </div>
@@ -328,8 +281,8 @@ export default function PatientLogin({ onEntered }) {
             <form onSubmit={submitRegistration} className="space-y-6">
               <h2 className="text-xl font-extrabold text-slate-900">Patient Registration</h2>
 
-              <fieldset className="space-y-3">
-                <legend className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Personal Information</legend>
+              <fieldset className={sectionCls}>
+                <legend className={legendCls}>Personal</legend>
                 <div>
                   <label className={labelCls}>Full Name *</label>
                   <input required value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Enter your full name" className={inputCls} />
@@ -341,7 +294,7 @@ export default function PatientLogin({ onEntered }) {
                   </div>
                   <div>
                     <label className={labelCls}>Age</label>
-                    <input readOnly value={age} placeholder="Auto-calculated" className={`${inputCls} bg-emerald-50`} />
+                    <input readOnly value={age} placeholder="Auto-calculated" className={`${inputCls} bg-teal-50`} />
                   </div>
                   <div>
                     <label className={labelCls}>Gender</label>
@@ -353,8 +306,8 @@ export default function PatientLogin({ onEntered }) {
                 </div>
               </fieldset>
 
-              <fieldset className="space-y-3">
-                <legend className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Contact Information</legend>
+              <fieldset className={sectionCls}>
+                <legend className={legendCls}>Contact</legend>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Phone Number for WhatsApp</label>
@@ -365,9 +318,9 @@ export default function PatientLogin({ onEntered }) {
                     <input type="tel" inputMode="tel" autoComplete="tel" value={form.smsPhone} disabled={form.samePhone} onChange={(e) => set({ smsPhone: formatIndianPhone(e.target.value) })} placeholder="+91 98422 XXXXX" className={`${inputCls} ${form.samePhone ? 'bg-slate-50 text-slate-500' : ''}`} />
                   </div>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                  <input type="checkbox" checked={form.samePhone} onChange={(e) => set({ samePhone: e.target.checked, ...(e.target.checked ? { smsPhone: form.whatsappPhone } : {}) })} className="rounded border-emerald-300 text-emerald-600" />
-                  Use the same number for WhatsApp and SMS
+                <label className="flex items-start sm:items-center gap-2.5 min-h-[48px] py-2 text-sm sm:text-base leading-snug text-slate-700 cursor-pointer">
+                  <input type="checkbox" checked={form.samePhone} onChange={(e) => set({ samePhone: e.target.checked, ...(e.target.checked ? { smsPhone: form.whatsappPhone } : {}) })} className="w-5 h-5 shrink-0 mt-0.5 sm:mt-0 rounded border-slate-300 text-[#0F766E]" />
+                  <span>Use the same number for WhatsApp and SMS</span>
                 </label>
                 <div>
                   <label className={labelCls}>Email Address</label>
@@ -375,8 +328,8 @@ export default function PatientLogin({ onEntered }) {
                 </div>
               </fieldset>
 
-              <fieldset className="space-y-3">
-                <legend className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Location Information</legend>
+              <fieldset className={sectionCls}>
+                <legend className={legendCls}>Location</legend>
                 <div>
                   <label className={labelCls}>Current Location</label>
                   <input value={form.currentLocation} onChange={(e) => set({ currentLocation: e.target.value })} placeholder="e.g. Saravanampatti" className={inputCls} />
@@ -393,8 +346,8 @@ export default function PatientLogin({ onEntered }) {
                 </div>
               </fieldset>
 
-              <fieldset className="space-y-3">
-                <legend className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Medical Information</legend>
+              <fieldset className={sectionCls}>
+                <legend className={legendCls}>Medical Basics</legend>
                 <div>
                   <label className={labelCls}>Blood Group</label>
                   <select value={form.bloodGroup} onChange={(e) => set({ bloodGroup: e.target.value })} className={inputCls}>
@@ -411,7 +364,7 @@ export default function PatientLogin({ onEntered }) {
                 </div>
               </fieldset>
 
-              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition-colors">
+              <button type="submit" className="w-full min-h-[48px] bg-[#0F766E] hover:bg-[#115E59] text-white text-base font-extrabold px-4 py-3.5 rounded-2xl shadow-sm transition-colors">
                 Complete Registration &amp; Continue
               </button>
             </form>

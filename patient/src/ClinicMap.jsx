@@ -86,7 +86,14 @@ export default function ClinicMap({ clinics, selectedClinicId, onSelect, userLoc
         }),
       })
         .addTo(map)
-        .bindPopup('You are here');
+        .bindPopup('You are here')
+        .bindTooltip('You are here', {
+          permanent: true,
+          direction: 'top',
+          offset: [0, -22],
+          opacity: 1,
+          className: 'you-are-here-tip',
+        });
       markersRef.current.push(you);
       const accuracy = L.circle(userLocation, {
         radius: 250,
@@ -112,7 +119,7 @@ export default function ClinicMap({ clinics, selectedClinicId, onSelect, userLoc
       })
         .addTo(map)
         .bindPopup(
-          `<b>${clinic.name}</b><br/>${clinic.distanceKm} km away · ~${clinic.waitMins} min wait<br/><span style="color:#059669;font-weight:700">Tap View Doctors below to join the queue</span>`
+          `<b>${clinic.name}</b><br/>${clinic.distanceKm} km away · ~${clinic.waitMins} min wait<br/><span style="color:#0F766E;font-weight:700">Tap View Doctors below to join the queue</span>`
         );
       marker.on('click', () => onSelect?.(clinic.id));
       markersRef.current.push(marker);
@@ -149,7 +156,7 @@ export default function ClinicMap({ clinics, selectedClinicId, onSelect, userLoc
         if (coords?.length) {
           const latlngs = coords.map(([lng, lat]) => [lat, lng]);
           routeRef.current = L.polyline(latlngs, {
-            color: '#059669',
+            color: '#0F766E',
             weight: 5,
             opacity: 0.75,
             lineCap: 'round',
@@ -187,13 +194,13 @@ export default function ClinicMap({ clinics, selectedClinicId, onSelect, userLoc
   };
 
   return (
-    <div className="relative">
+    <div className="relative h-full w-full">
       <div
         ref={containerRef}
-        className="h-64 lg:h-[460px] w-full rounded-3xl overflow-hidden border border-emerald-100 shadow-inner z-0"
+        className="h-full w-full overflow-hidden z-0"
       />
       {/* Map / Satellite toggle (free layers) */}
-      <div className="absolute top-3 right-3 z-[1000] flex bg-white rounded-full shadow-lg border border-emerald-100 p-0.5">
+      <div className="absolute top-3 right-3 z-[1000] flex bg-white rounded-full shadow-lg border border-teal-100 p-0.5">
         {[
           { id: 'map', label: 'Map' },
           { id: 'satellite', label: 'Satellite' },
@@ -202,8 +209,8 @@ export default function ClinicMap({ clinics, selectedClinicId, onSelect, userLoc
             key={opt.id}
             type="button"
             onClick={() => setLayerMode(opt.id)}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all ${
-              layerMode === opt.id ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-800 hover:bg-emerald-50'
+            className={`min-h-[40px] px-3 py-1.5 rounded-full text-[11px] font-bold transition-all ${
+              layerMode === opt.id ? 'bg-teal-600 text-white shadow-sm' : 'text-teal-800 hover:bg-teal-50'
             }`}
           >
             {opt.label}
@@ -213,7 +220,7 @@ export default function ClinicMap({ clinics, selectedClinicId, onSelect, userLoc
       <button
         type="button"
         onClick={locateMe}
-        className="absolute bottom-20 right-3 z-[1000] inline-flex items-center gap-1.5 bg-white text-emerald-800 text-xs font-bold px-3 py-2 rounded-full shadow-lg border border-emerald-100 hover:bg-emerald-50 active:scale-95 transition-all"
+        className="absolute bottom-24 lg:bottom-20 right-3 z-[1000] inline-flex items-center gap-1.5 min-h-[44px] bg-white text-teal-800 text-xs font-bold px-3.5 py-2 rounded-full shadow-lg border border-teal-100 hover:bg-teal-50 active:scale-95 transition-all"
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2">
           <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />

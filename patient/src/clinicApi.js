@@ -15,8 +15,16 @@ const SYNC_URL = 'http://localhost:5199/state';
 let syncRev = 0;
 let pushTimer = null;
 let suppressNextPush = false;
+// Pushes are deferred until the first sync poll has run. Without this,
+// an app that opens with stale local state overwrites the sync
+// server's newer state on mount (e.g. Patient reload clobbering a
+// doctor's just-saved Next Visit Date before it can poll and adopt it).
+let syncReady = false;
+let lastState = null;
 
 function queuePush(state) {
+  lastState = state;
+  if (!syncReady) return;
   if (suppressNextPush) {
     suppressNextPush = false;
     return;
@@ -66,13 +74,25 @@ export const clinicApi = {
         const r = await fetch(SYNC_URL);
         if (!r.ok) return;
         const j = await r.json();
-        if (!stopped && j.state && typeof j.rev === 'number' && j.rev !== syncRev) {
+        if (stopped) return;
+        let adopted = false;
+        if (j.state && typeof j.rev === 'number' && j.rev !== syncRev) {
           syncRev = j.rev;
           suppressNextPush = true;
+          adopted = true;
           onRemote(j.state);
         }
+        if (!syncReady) {
+          syncReady = true;
+          // Server had nothing yet — seed it with our current state.
+          if (!adopted && lastState) queuePush(lastState);
+        }
       } catch {
-        // offline — ignore
+        // offline — ignore; mark ready so local saves still try later
+        if (!syncReady) {
+          syncReady = true;
+          if (lastState) queuePush(lastState);
+        }
       }
     };
     poll();

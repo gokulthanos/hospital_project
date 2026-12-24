@@ -5,6 +5,47 @@
 @layer base {
   html, body {
     font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    background-color: #F8FAFC;
+    color: #0f172a;
+    font-size: 16px;
+    /* Never let a long word, badge, or map pane push the page sideways
+       on small phones. `clip` (unlike hidden) keeps position:sticky working. */
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  #root {
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  /* Form controls inherit the 16px base size so iOS Safari does not
+     auto-zoom into inputs on focus. */
+  input, select, textarea {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  /* Leaflet popups must fit narrow screens instead of overflowing. */
+  .leaflet-popup-content-wrapper {
+    max-width: calc(100vw - 48px);
+  }
+  .leaflet-popup-content {
+    margin: 12px 14px;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+  }
+  .leaflet-container {
+    font-family: inherit;
+  }
+}
+
+/* On the map-first mobile layout the floating address bar + bottom
+   sheet cover the bottom-right corner, so the +/- zoom buttons would
+   be hidden behind them. Touch pinch zoom still works; desktop keeps
+   the zoom control. (Top level, not nested in @layer — the CSS
+   minifier drops @media nested inside @layer.) */
+@media (max-width: 1023px) {
+  .leaflet-control-zoom.leaflet-bar {
+    display: none !important;
   }
 }
 
@@ -28,11 +69,11 @@ html {
   scroll-behavior: smooth;
 }
 ::selection {
-  background: #a7f3d0;
-  color: #064e3b;
+  background: #99f6e4;
+  color: #134e4a;
 }
 :focus-visible {
-  outline: 2px solid #059669;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 button {
@@ -84,7 +125,7 @@ button {
   height: 30px;
   justify-content: center;
   background: #ffffff;
-  border: 2px solid #059669;
+  border: 2px solid #0F766E;
   border-radius: 9999px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
   cursor: pointer;
@@ -97,7 +138,7 @@ button {
 .clinic-pill-wait {
   font-size: 11px;
   font-weight: 800;
-  color: #047857;
+  color: #0F766E;
   line-height: 1;
 }
 .clinic-pill-name {
@@ -108,7 +149,7 @@ button {
   white-space: nowrap;
 }
 .clinic-pill-active {
-  background: #059669;
+  background: #0F766E;
   animation: clinicPulse 1.2s ease-out infinite;
 }
 .clinic-pill-active .clinic-pill-wait,
@@ -125,6 +166,22 @@ button {
   100% {
     box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
   }
+}
+/* Floating "You are here" pill pinned over the user's location dot */
+.leaflet-tooltip.you-are-here-tip {
+  background: #0F766E;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+}
+.leaflet-tooltip-top.you-are-here-tip:before {
+  display: none;
 }
 /* "You are here" dot */
 .me-pin {

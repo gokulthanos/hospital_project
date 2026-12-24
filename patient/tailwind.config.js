@@ -25,6 +25,8 @@ export default {
           dark: '#115E59',
           light: '#CCFBF1',
         },
+        canvas: '#F8FAFC',
+        amberbrand: '#D97706',
       },
     },
   },

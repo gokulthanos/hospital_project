@@ -13,23 +13,23 @@ export function MilestoneTimeline({ entry, prescriptions, labOrders, compact = f
             <div
               className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2 ${
                 s.state === 'done'
-                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  ? 'bg-[#0F766E] border-[#0F766E] text-white'
                   : s.state === 'active'
-                  ? 'bg-emerald-50 border-emerald-500 text-emerald-700 ring-4 ring-emerald-100'
+                  ? 'bg-teal-50 border-[#0F766E] text-[#0F766E] ring-4 ring-teal-100'
                   : 'bg-white border-slate-200 text-slate-400'
               }`}
             >
               {s.state === 'done' ? <CheckCircle2 className="w-4 h-4" /> : i + 1}
             </div>
             {i < stages.length - 1 && (
-              <div className={`w-0.5 ${compact ? 'h-5' : 'h-7'} ${s.state === 'done' ? 'bg-emerald-500' : 'bg-slate-200'}`} />
+              <div className={`w-0.5 ${compact ? 'h-5' : 'h-7'} ${s.state === 'done' ? 'bg-[#0F766E]' : 'bg-slate-200'}`} />
             )}
           </div>
-          <div className="pt-1.5 pb-3">
+          <div className="pt-1.5 pb-3 flex-1 min-w-0 break-words">
             <div
               className={`text-sm ${
                 s.state === 'active'
-                  ? 'font-extrabold text-emerald-700'
+                  ? 'font-extrabold text-[#0F766E]'
                   : s.state === 'done'
                   ? 'font-semibold text-slate-800'
                   : 'font-medium text-slate-400'
@@ -38,7 +38,7 @@ export function MilestoneTimeline({ entry, prescriptions, labOrders, compact = f
               {s.label}
             </div>
             {s.note && <div className="text-xs text-slate-500 mt-0.5">{s.note}</div>}
-            {s.state === 'active' && <div className="text-xs text-emerald-600">In progress</div>}
+            {s.state === 'active' && <div className="text-xs text-[#0F766E] font-semibold">In progress</div>}
           </div>
         </li>
       ))}
@@ -61,8 +61,8 @@ export default function MilestonesTab({ t }) {
     <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
       <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Visit Milestones</h1>
 
-      <section className="bg-white rounded-3xl border border-emerald-200 p-5 sm:p-6 shadow-sm">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
+      <section className="bg-white rounded-3xl border border-teal-200 p-5 sm:p-6 shadow-sm">
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-teal-700 mb-1">
           Current Visit
         </h2>
         {activeEntry ? (
@@ -70,9 +70,9 @@ export default function MilestonesTab({ t }) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700 mb-4">
               <span className="font-bold text-slate-900">{clinic?.name}</span>
               <span>{activeEntry.doctorName}</span>
-              <span className="font-mono font-bold text-emerald-700">{activeEntry.token}</span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-mono font-bold text-teal-700">{activeEntry.token}</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700">
+                <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
                 {activeEntry.status}
               </span>
               {activeEntry.checkInTime && (
@@ -93,8 +93,8 @@ export default function MilestonesTab({ t }) {
         )}
       </section>
 
-      <section className="bg-white rounded-3xl border border-emerald-100 p-5 sm:p-6 shadow-sm">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-emerald-700 mb-3">
+      <section className="bg-white rounded-3xl border border-teal-100 p-5 sm:p-6 shadow-sm">
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-teal-700 mb-3">
           Previous Visit Milestones
         </h2>
         {previous.length === 0 ? (
@@ -115,7 +115,7 @@ export default function MilestonesTab({ t }) {
                         Token {v.token} · {v.completedAt || v.checkInTime || ''} · {v.status}
                       </div>
                     </div>
-                    {open ? <ChevronUp className="w-4 h-4 text-emerald-600 shrink-0" /> : <ChevronDown className="w-4 h-4 text-emerald-600 shrink-0" />}
+                    {open ? <ChevronUp className="w-4 h-4 text-teal-600 shrink-0" /> : <ChevronDown className="w-4 h-4 text-teal-600 shrink-0" />}
                   </button>
                   {open && (
                     <div className="mt-3 pl-2">
