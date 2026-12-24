@@ -41,10 +41,40 @@ function formatToken(prefix, seq) {
   return `${prefix}-${String(seq).padStart(2, '0')}`;
 }
 
+// Canonical patient identity shared with the Patient app: derived
+// from the patient's mobile number (PT-<last 6 digits>), the same ID
+// shown on the Patient Profile tab. Queue entries are stamped with
+// it at creation/completion so a doctor-set Next Visit Date reaches
+// exactly one patient account — never matched by name alone.
+function patientIdFromPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  return digits.length === 10 ? `PT-${digits.slice(-6)}` : null;
+}
+
+// Backfill patientId on legacy queue entries that predate the field,
+// and normalize the profile's patientId to the same derivation.
+function withPatientIds(state) {
+  if (!state || !Array.isArray(state.queue)) return state;
+  const derivedProfileId = state.patientProfile
+    ? patientIdFromPhone(state.patientProfile.phone)
+    : null;
+  return {
+    ...state,
+    patientProfile: derivedProfileId
+      ? { ...state.patientProfile, patientId: derivedProfileId }
+      : state.patientProfile,
+    queue: state.queue.map((q) =>
+      q && !q.patientId && patientIdFromPhone(q.phone)
+        ? { ...q, patientId: patientIdFromPhone(q.phone) }
+        : q
+    ),
+  };
+}
+
 function getInitialData() {
   const saved = clinicApi.loadState();
   if (saved && Array.isArray(saved.doctors) && Array.isArray(saved.queue)) {
-    return {
+    return withPatientIds({
       ...saved,
       staffAccounts:
         Array.isArray(saved.staffAccounts) && saved.staffAccounts.length > 0
@@ -55,9 +85,9 @@ function getInitialData() {
       activePatientToken: saved.activePatientToken !== undefined ? saved.activePatientToken : '#14',
       patientClinicId: saved.patientClinicId || 'cauvery-clinic',
       patientMilestoneStep: saved.patientMilestoneStep ?? 0,
-    };
+    });
   }
-  return {
+  return withPatientIds({
     doctors: INITIAL_DOCTORS,
     queue: INITIAL_QUEUE,
     inventory: INITIAL_INVENTORY,
@@ -76,7 +106,7 @@ function getInitialData() {
       { id: 'al-2', type: 'danger', message: 'Low Stock: Amoxicillin 500mg + Clav (18 left)', time: '09:22 AM' },
       { id: 'al-3', type: 'danger', message: 'Low Stock: Cough Syrup (Benadryl DR) (14 left)', time: '09:15 AM' },
     ],
-  };
+  });
 }
 
 export function ClinicProvider({ children }) {
@@ -205,6 +235,8 @@ export function ClinicProvider({ children }) {
       age: Number(age) || 30,
       gender,
       phone: phone.trim() || '+91 98422 00000',
+      patientId: patientIdFromPhone(phone) || undefined,
+      clinicId: CLINIC_CONFIG.clinicId,
       language,
       doctorId: doc.id,
       doctorName: doc.name,
@@ -460,6 +492,8 @@ export function ClinicProvider({ children }) {
               diagnosis: form.diagnosis,
               notes: form.notes,
               nextVisitDate: form.nextVisitDate,
+              patientId: p.patientId || patientIdFromPhone(p.phone) || undefined,
+              clinicId: p.clinicId || CLINIC_CONFIG.clinicId,
               tests: checkedTests,
               medicines: validMeds,
             }
