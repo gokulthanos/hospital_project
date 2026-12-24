@@ -16,6 +16,7 @@ import MyQueueTab from './MyQueueTab';
 import PrescriptionsTab from './PrescriptionsTab';
 import LabReportsTab from './LabReportsTab';
 import ProfileTab from './ProfileTab';
+import LiveQueueTracker from './LiveQueueTracker';
 
 export default function PatientApp({ standalone = false }) {
   const { patientProfile, updatePatientProfile, activePatientToken } = useClinic();
@@ -41,45 +42,50 @@ export default function PatientApp({ standalone = false }) {
   // Desktop top nav uses the full labels; the mobile bottom bar uses the
   // short labels so nothing wraps or truncates on narrow phones.
   const tabs = [
-    { id: 'search', label: t.tabSearch, shortLabel: lang === 'ta' ? 'தேடல்' : 'Search', icon: MapPin },
-    { id: 'queue', label: t.tabQueue, shortLabel: lang === 'ta' ? 'வரிசை' : 'Queue', icon: Clock, dot: Boolean(activePatientToken) },
-    { id: 'rx', label: t.tabRx, shortLabel: lang === 'ta' ? 'மருந்து' : 'Rx', icon: FileText },
-    { id: 'labs', label: t.tabLabs, shortLabel: lang === 'ta' ? 'பரிசோதனை' : 'Labs', icon: FlaskConical },
+    { id: 'search', label: t.tabSearch, shortLabel: lang === 'ta' ? 'தேடல்' : 'Search Map', icon: MapPin },
+    { id: 'queue', label: t.tabQueue, shortLabel: lang === 'ta' ? 'வரிசை' : 'My Queue', icon: Clock, dot: Boolean(activePatientToken) },
+    { id: 'rx', label: t.tabRx, shortLabel: lang === 'ta' ? 'மருந்து' : 'Prescriptions', icon: FileText },
+    { id: 'labs', label: t.tabLabs, shortLabel: lang === 'ta' ? 'பரிசோதனை' : 'Lab Reports', icon: FlaskConical },
     { id: 'profile', label: t.tabProfile, shortLabel: lang === 'ta' ? 'சுயவிவரம்' : 'Profile', icon: User },
   ];
 
   return (
-    <div className={`${standalone ? 'min-h-[100dvh]' : 'min-h-[calc(100dvh-36px)]'} bg-[#F8FAFC] flex flex-col`}>
-      <header className="bg-white text-slate-900 sticky top-0 z-40 shadow-sm border-b border-slate-200">
+    <div className={`${standalone ? 'min-h-[100dvh]' : 'min-h-[calc(100dvh-36px)]'} bg-[#EEF3F2] flex flex-col`}>
+      <header className="bg-[#0E8C7C] text-white sticky top-0 z-40 shadow-[0_2px_10px_rgba(13,92,82,0.25)]">
         <div className="max-w-5xl mx-auto px-3 sm:px-6">
-          <div className="h-16 flex items-center justify-between gap-2 sm:gap-3">
-            <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#0F766E] text-white font-extrabold text-lg flex items-center justify-center shadow-sm">
-                O
+          <div className="h-14 flex items-center justify-between gap-2 sm:gap-3">
+            {isEntered && (activeTab === 'queue' || activeTab === 'profile') ? (
+              <div className="flex-1 text-center font-bold text-[15px] truncate min-w-0">
+                {activeTab === 'queue' ? `${t.appName} | Coimbatore` : t.tabProfile}
               </div>
-              <div className="min-w-0">
-                <div className="text-base font-extrabold leading-none tracking-tight text-slate-900 truncate">
-                  {t.appName}
-                </div>
-                <div className="text-[11px] text-[#0F766E] font-semibold mt-0.5 hidden sm:block">
-                  ORDINENS TECH · Coimbatore
+            ) : (
+              <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+                <div className="min-w-0">
+                  <div className="text-[15px] font-bold leading-tight tracking-tight text-white truncate">
+                    {t.appName}
+                  </div>
+                  <div className="text-[11px] text-teal-50/90 font-medium leading-tight">
+                    Coimbatore
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 onClick={toggleLanguage}
-                className="flex items-center gap-1.5 min-h-[48px] bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0F766E] px-3 sm:px-3.5 rounded-full text-sm font-bold transition-colors"
+                className="flex items-center gap-1 min-h-[44px] text-white px-2 rounded-full text-[13px] font-semibold transition-opacity hover:opacity-80"
                 aria-label="Toggle language"
               >
-                <Globe className="w-4 h-4" />
-                <span>{lang === 'en' ? 'தமிழ்' : 'ENG'}</span>
+                <Globe className="w-4 h-4 shrink-0" />
+                <span className={lang === 'en' ? 'font-bold' : 'opacity-70'}>English</span>
+                <span aria-hidden="true" className="opacity-60">/</span>
+                <span className={lang === 'ta' ? 'font-bold' : 'opacity-70'}>தமிழ்</span>
               </button>
               {isEntered && (
                 <button
                   onClick={() => setIsEntered(false)}
-                  className="inline-flex items-center gap-1.5 min-h-[48px] px-3 sm:px-3.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-bold"
                   title="Back to Patient Sign In"
                 >
                   <LogOut className="w-4 h-4" />
@@ -99,16 +105,16 @@ export default function PatientApp({ standalone = false }) {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative flex-1 flex items-center justify-center gap-2 min-h-[48px] px-3 rounded-xl text-sm font-bold transition-all ${
+                    className={`relative flex-1 flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-full text-sm font-semibold transition-all ${
                       active
-                        ? 'bg-[#0F766E] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-teal-50 hover:text-[#0F766E]'
+                        ? 'bg-white text-[#0B6B5E] shadow-sm font-bold'
+                        : 'text-white/90 hover:bg-white/15'
                     }`}
                   >
                     <Icon className="w-5 h-5 shrink-0" />
                     <span className="truncate">{tab.label}</span>
                     {tab.dot && (
-                      <span className={`w-2 h-2 rounded-full animate-pulse shrink-0 ${active ? 'bg-white' : 'bg-[#0F766E]'}`} />
+                      <span className={`w-2 h-2 rounded-full animate-pulse shrink-0 ${active ? 'bg-[#0E8C7C]' : 'bg-[#FBBF24]'}`} />
                     )}
                   </button>
                 );
@@ -178,6 +184,10 @@ export default function PatientApp({ standalone = false }) {
               );
             })}
           </nav>
+
+          {/* Persistent floating Live Queue tracker — renders only
+              while a token is in an active queue state. */}
+          <LiveQueueTracker t={t} lang={lang} />
         </>
       )}
     </div>

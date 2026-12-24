@@ -300,7 +300,7 @@ export default function HospitalAdminDashboard() {
   const renderSidebar = (isMobile = false) => (
     <aside
       className={`${
-        isMobile ? 'w-64' : 'w-60 hidden lg:flex'
+        isMobile ? 'w-64' : 'w-60 hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-40'
       } flex-col bg-white border-r border-slate-200 shrink-0 no-print`}
     >
       <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -377,7 +377,7 @@ export default function HospitalAdminDashboard() {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="h-[100dvh] flex bg-slate-50 overflow-hidden">
       {renderSidebar(false)}
 
       {mobileMenuOpen && (
@@ -387,7 +387,7 @@ export default function HospitalAdminDashboard() {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full lg:pl-60">
         {/* Top Bar */}
         <header className="no-print bg-white border-b border-slate-200 shadow-sm px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 flex-1 max-w-md">
@@ -479,7 +479,7 @@ export default function HospitalAdminDashboard() {
         </header>
 
         {/* Main Content */}
-        <main className="animate-page p-4 sm:p-6 space-y-6 flex-1 overflow-y-auto no-print">
+        <main className="animate-page p-4 sm:p-6 space-y-6 flex-1 min-h-0 overflow-y-auto no-print">
           {activeNav === 'dashboard' && (
             <>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

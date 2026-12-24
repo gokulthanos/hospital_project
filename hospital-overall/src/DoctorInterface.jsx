@@ -27,9 +27,10 @@ import {
   Clock,
   ArrowRight,
   RotateCcw,
+  Star,
 } from 'lucide-react';
 import { useClinic } from './ClinicContext';
-import { CLINIC_INFO, DIAGNOSTIC_TEST_OPTIONS } from './seedData';
+import { CLINIC_INFO, DIAGNOSTIC_TEST_OPTIONS, INITIAL_DOCTORS } from './seedData';
 import { formatIndianPhone, isValidIndianMobile } from './phone';
 
 const SIDEBAR_ITEMS = [
@@ -40,6 +41,20 @@ const SIDEBAR_ITEMS = [
   { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+function Stars({ rating, size = 'w-3.5 h-3.5' }) {
+  const full = Math.round(Number(rating) || 0);
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star
+          key={i}
+          className={`${size} ${i <= full ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+        />
+      ))}
+    </span>
+  );
+}
 
 export default function DoctorInterface() {
   const navigate = useNavigate();
@@ -201,10 +216,15 @@ export default function DoctorInterface() {
   const docAppointments = appointments.filter((a) => a.doctorName === currentDoctor.name);
   const docRx = prescriptions.filter((r) => r.doctorName === currentDoctor.name);
 
+  // Doctor rating/reviews backfilled from seed for records saved before these fields existed.
+  const seedDoctor = INITIAL_DOCTORS.find((d) => d.id === currentDoctor.id) || null;
+  const doctorRating = currentDoctor.rating ?? seedDoctor?.rating ?? null;
+  const doctorReviewsCount = currentDoctor.reviewsCount ?? seedDoctor?.reviewsCount ?? 0;
+
   const renderSidebar = (isMobile = false) => (
     <aside
       className={`${
-        isMobile ? 'w-64' : 'w-60 hidden lg:flex'
+        isMobile ? 'w-64' : 'w-60 hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-40'
       } flex-col bg-[#1E3A5F] text-slate-100 shrink-0 no-print`}
     >
       <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
@@ -271,7 +291,7 @@ export default function DoctorInterface() {
   );
 
   return (
-    <div className="animate-page min-h-screen flex bg-slate-100">
+    <div className="animate-page h-[100dvh] flex bg-slate-100 overflow-hidden">
       {/* Shared datalist for Pharmacy inventory autocomplete */}
       <datalist id="pharmacy-med-list">
         {inventory.map((inv) => (
@@ -290,7 +310,7 @@ export default function DoctorInterface() {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full lg:pl-60">
         {/* Top Header */}
         <header className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
@@ -349,7 +369,7 @@ export default function DoctorInterface() {
 
         {/* Queue Management (Primary Split View) */}
         {activeNav === 'queue' && (
-          <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0">
+          <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0 min-w-0 overflow-y-auto xl:overflow-hidden">
             {/* Left Queue Column */}
             <div className="no-print xl:col-span-4 2xl:col-span-3 bg-white border-r border-slate-200 flex flex-col">
               <div className="p-4 border-b border-slate-100 space-y-3">
@@ -451,7 +471,7 @@ export default function DoctorInterface() {
             </div>
 
             {/* Main Consultation Sheet */}
-            <div className="xl:col-span-8 2xl:col-span-9 flex flex-col bg-slate-50">
+            <div className="xl:col-span-8 2xl:col-span-9 flex flex-col bg-slate-50 min-h-0 min-w-0">
               {selectedPatient ? (
                 <>
                   <div className="flex-1 p-4 sm:p-6 space-y-5 pb-28 overflow-y-auto">
@@ -744,56 +764,254 @@ export default function DoctorInterface() {
 
         {/* Other Working Sidebar Views */}
         {activeNav !== 'queue' && (
-          <main className="p-4 sm:p-6 space-y-5 flex-1">
+          <main className="p-4 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
             {activeNav === 'dashboard' && (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* Total patients consulted today card */}
+                  {/* Patients consulted today (completed visits — docHistory, not the active-only docQueue) */}
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                     <div className="text-xs font-bold text-slate-500 uppercase">Patients Consulted Today</div>
                     <div className="text-3xl font-extrabold text-[#1E3A5F] mt-2">
-                      {docQueue.filter((p) => p.status === 'completed').length}
+                      {docHistory.filter((p) => p.status === 'completed').length}
                     </div>
+                    <div className="text-xs text-slate-500 mt-1.5">Completed consultations</div>
                   </div>
 
-                  {/* Total tokens generated today card */}
+                  {/* Tokens generated today: finished (history) + currently active */}
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                     <div className="text-xs font-bold text-slate-500 uppercase">Tokens Generated Today</div>
                     <div className="text-3xl font-extrabold text-[#0F766E] mt-2">
-                      {docQueue.length}
+                      {docHistory.length + docQueue.length}
                     </div>
+                    <div className="text-xs text-slate-500 mt-1.5">{docQueue.length} in queue now</div>
                   </div>
 
-                  {/* Patients currently waiting card */}
+                  {/* Patients currently waiting, with arrived / on-my-way split */}
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                     <div className="text-xs font-bold text-slate-500 uppercase">Patients Waiting</div>
                     <div className="text-3xl font-extrabold text-slate-900 mt-2">
-                      {docQueue.filter((p) => !p.is_near && p.status !== 'completed').length}
+                      {docQueue.filter((p) => p.status === 'waiting').length}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1.5">
+                      {docQueue.filter((p) => p.status === 'waiting' && p.desk_arrived).length} arrived ·{' '}
+                      {docQueue.filter((p) => p.status === 'waiting' && p.is_near && !p.desk_arrived).length} on my way
                     </div>
                   </div>
 
-                  {/* Completed consultations card */}
+                  {/* Currently in consultation (replaces the old duplicate completed-count card) */}
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <div className="text-xs font-bold text-slate-500 uppercase">Completed Consults</div>
+                    <div className="text-xs font-bold text-slate-500 uppercase">In Consultation Now</div>
                     <div className="text-3xl font-extrabold text-emerald-600 mt-2">
-                      {docQueue.filter((p) => p.status === 'completed').length}
+                      {docQueue.filter((p) => p.status === 'consulting').length}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1.5 truncate">
+                      {(() => {
+                        const cur = docQueue.find((p) => p.status === 'consulting');
+                        const nxt = cur || docQueue[0];
+                        return nxt ? `${cur ? 'Token' : 'Next'} ${nxt.token} · ${nxt.name}` : 'No one in cabin';
+                      })()}
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <div className="text-xs font-bold text-slate-500 uppercase">Today's Appointments</div>
-                    <div className="text-3xl font-extrabold text-[#1E3A5F] mt-2">
-                      {docAppointments.length}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+                  {/* Up Next — first active tokens; click jumps into the consultation sheet */}
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                      <div className="font-bold text-slate-900">
+                        Up Next{' '}
+                        <span className="text-xs font-semibold text-slate-400">
+                          ({docQueue.length} in queue)
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setActiveNav('queue')}
+                        className="text-xs font-bold text-[#0F766E] hover:underline shrink-0"
+                      >
+                        View Queue →
+                      </button>
                     </div>
+                    {docQueue.length === 0 ? (
+                      <div className="px-5 py-6 text-center text-xs text-slate-400">
+                        No patients in queue right now.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {docQueue.slice(0, 3).map((p) => (
+                          <button
+                            key={p.id}
+                            onClick={() => {
+                              setSelectedPatientId(p.id);
+                              setActiveNav('queue');
+                            }}
+                            className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-teal-50/60"
+                          >
+                            <span className="min-w-0">
+                              <span className="font-mono font-extrabold text-sm text-[#1E3A5F]">{p.token}</span>{' '}
+                              {p.badge === 'NOW' && (
+                                <span className="text-[10px] font-extrabold bg-[#1E3A5F] text-white px-2 py-0.5 rounded-full align-middle">
+                                  NOW
+                                </span>
+                              )}
+                              {p.badge === 'NEXT' && (
+                                <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full align-middle">
+                                  NEXT
+                                </span>
+                              )}
+                              <span className="block font-semibold text-sm text-slate-900 truncate mt-0.5">{p.name}</span>
+                              <span className="block text-xs text-slate-500">
+                                {p.age}/{p.gender?.[0]} · {p.reason}
+                              </span>
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                                p.desk_arrived
+                                  ? 'bg-teal-100 text-[#0F766E]'
+                                  : p.is_near
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {p.desk_arrived ? 'ARRIVED' : p.is_near ? 'ON MY WAY' : p.etaRange}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm mt-4">
-                    <div className="text-xs font-bold text-slate-500 uppercase">Upcoming Appointments</div>
-                    <div className="text-3xl font-extrabold text-slate-900 mt-2">
-                      {docAppointments.filter((a) => a.status !== 'Checked In' && a.status !== 'Completed').length}
+                  {/* Today's appointments — counts + next upcoming mini-list */}
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                      <div className="font-bold text-slate-900">
+                        Today's Appointments{' '}
+                        <span className="text-xs font-semibold text-slate-400">
+                          ({docAppointments.length} today ·{' '}
+                          {docAppointments.filter((a) => a.status !== 'Checked In' && a.status !== 'Completed').length}{' '}
+                          upcoming)
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setActiveNav('appointments')}
+                        className="text-xs font-bold text-[#0F766E] hover:underline shrink-0"
+                      >
+                        View all →
+                      </button>
                     </div>
+                    {docAppointments.filter((a) => a.status !== 'Checked In' && a.status !== 'Completed').length === 0 ? (
+                      <div className="px-5 py-6 text-center text-xs text-slate-400">
+                        No upcoming appointments.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {docAppointments
+                          .filter((a) => a.status !== 'Checked In' && a.status !== 'Completed')
+                          .slice(0, 4)
+                          .map((a) => (
+                            <div key={a.id} className="px-5 py-3.5 flex items-center justify-between gap-3 text-sm">
+                              <div className="min-w-0">
+                                <span className="font-mono font-bold text-[#0F766E] mr-3">{a.time}</span>
+                                <span className="font-semibold text-slate-900">{a.patientName}</span>
+                                <span className="text-xs text-slate-500 ml-2">({a.type})</span>
+                              </div>
+                              <span className="text-xs font-bold bg-teal-50 text-[#0F766E] px-2.5 py-0.5 rounded-full shrink-0">
+                                {a.status}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Doctor profile + overall rating (aggregate only, no individual reviews) */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-11 h-11 rounded-2xl bg-[#0F766E] text-white text-sm font-extrabold flex items-center justify-center shrink-0">
+                          {currentDoctor.name
+                            .replace(/^Dr\.\s*/, '')
+                            .split(' ')
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((n) => n[0])
+                            .join('')}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-slate-900 truncate">{currentDoctor.name}</div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {currentDoctor.specialty} · {currentDoctor.qualification}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 ${
+                          currentDoctor.status === 'Paused'
+                            ? 'bg-rose-100 text-rose-700'
+                            : currentDoctor.status === 'Delayed'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }`}
+                      >
+                        {currentDoctor.status}
+                      </span>
+                    </div>
+                    {doctorRating != null && (
+                      <div className="px-5 pt-4 flex items-center gap-2">
+                        <Stars rating={doctorRating} size="w-4 h-4" />
+                        <span className="text-sm font-extrabold text-slate-900">{doctorRating}</span>
+                        <span className="text-xs text-slate-500">({doctorReviewsCount} patient reviews)</span>
+                      </div>
+                    )}
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4 text-sm">
+                      {[
+                        ['Cabin', currentDoctor.cabin],
+                        ['Session', currentDoctor.session],
+                        ['Phone', currentDoctor.phone],
+                        ['Consultation Fee', currentDoctor.fee ? `₹${currentDoctor.fee}` : null],
+                        ['Avg. Consult Time', currentDoctor.avgConsultMins ? `${currentDoctor.avgConsultMins} min` : null],
+                        ['Specialization', currentDoctor.specialty],
+                      ].map(([label, value]) =>
+                        value ? (
+                          <div key={label} className="min-w-0">
+                            <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</dt>
+                            <dd className="font-semibold text-slate-800 break-words mt-0.5">{value}</dd>
+                          </div>
+                        ) : null
+                      )}
+                    </dl>
+                  </div>
+
+                  {/* Overall rating only (compact strip) — individual patient reviews are never shown to the doctor */}
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden self-start">
+                    <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                      <div className="font-bold text-slate-900 text-sm">Overall Rating</div>
+                      <span className="text-xs font-bold text-slate-500 shrink-0">
+                        {doctorReviewsCount} patient reviews
+                      </span>
+                    </div>
+                    {doctorRating == null ? (
+                      <div className="px-5 py-4 text-center text-xs text-slate-400">No ratings yet.</div>
+                    ) : (
+                      <div className="px-5 py-3.5 flex items-center gap-4">
+                        <div className="text-2xl font-extrabold text-slate-900 leading-none shrink-0">
+                          {doctorRating}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <Stars rating={doctorRating} size="w-4 h-4" />
+                          <div className="w-full h-1.5 rounded-full bg-slate-100 mt-2 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-amber-400"
+                              style={{ width: `${Math.min(100, (Number(doctorRating) / 5) * 100)}%` }}
+                            />
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-1.5 truncate">
+                            Based on {doctorReviewsCount} patient ratings after consultations
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
