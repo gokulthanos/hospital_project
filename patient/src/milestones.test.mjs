@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveMilestones, previousVisitsForPatient } from './milestones.js';
+import { deriveMilestones, previousVisitsForPatient, MILESTONE_LABELS } from './milestones.js';
 
 const entry = (over = {}) => ({
   token: '#99',
@@ -10,34 +10,47 @@ const entry = (over = {}) => ({
   ...over,
 });
 
-test('queue joined only: stage 1 done, stage 2 active', () => {
-  const s = deriveMilestones(entry(), [], []);
-  assert.equal(s[0].state, 'done');
-  assert.equal(s[1].state, 'active');
-  assert.equal(s[8].state, 'upcoming');
+test('removed stages 4, 6 and 8 are absent; 6 stages remain in order', () => {
+  assert.deepEqual(MILESTONE_LABELS, [
+    'Queue Joined',
+    'Arrived at Hospital',
+    'With Doctor',
+    'Prescription Created',
+    'Ready for Collection',
+    'Visit Completed',
+  ]);
+  assert.ok(!MILESTONE_LABELS.some((l) => /payment/i.test(l)));
+  assert.ok(!MILESTONE_LABELS.some((l) => /laboratory/i.test(l)));
+  assert.ok(!MILESTONE_LABELS.includes('Consultation Completed'));
 });
 
-test('arrived + consulting: with-doctor active/done correctly', () => {
+test('queue joined only: stage 1 done, stage 2 active', () => {
+  const s = deriveMilestones(entry(), [], []);
+  assert.equal(s.length, 6);
+  assert.equal(s[0].state, 'done');
+  assert.equal(s[1].state, 'active');
+  assert.equal(s[5].state, 'upcoming');
+});
+
+test('arrived + consulting: with-doctor is the active stage', () => {
   const s = deriveMilestones(entry({ status: 'consulting', is_near: true }), [], []);
   assert.equal(s[1].state, 'done');
-  assert.equal(s[2].state, 'done'); // With Doctor
-  assert.equal(s[3].state, 'active'); // Consultation Completed is next
+  assert.equal(s[2].state, 'active'); // With Doctor (current stage while consulting)
+  assert.equal(s[3].state, 'upcoming'); // Prescription Created
 });
 
 test('completed with paid collected prescription closes the visit', () => {
   const rx = { token: '#99', status: 'COLLECTED', paymentStatus: 'Paid', items: [{ name: 'X', qty: 1 }], testsOrdered: [] };
   const s = deriveMilestones(entry({ status: 'completed', is_near: true }), [rx], []);
-  assert.equal(s[3].state, 'done');
-  assert.equal(s[4].state, 'done');
-  assert.equal(s[6].state, 'done');
-  assert.equal(s[7].state, 'done');
-  assert.equal(s[8].state, 'done');
+  assert.equal(s[3].state, 'done'); // Prescription Created
+  assert.equal(s[4].state, 'done'); // Ready for Collection
+  assert.equal(s[5].state, 'done'); // Visit Completed
 });
 
 test('no prescription is invented when doctor prescribed nothing', () => {
   const s = deriveMilestones(entry({ status: 'completed', is_near: true }), [], []);
-  assert.notEqual(s[4].state, 'done'); // not invented; it is the next pending stage
-  assert.match(s[4].note, /No prescription/);
+  assert.notEqual(s[3].state, 'done'); // not invented; it is the next pending stage
+  assert.match(s[3].note, /No prescription/);
 });
 
 test('is_near (On My Way) alone does NOT complete Arrived; desk_arrived does', () => {

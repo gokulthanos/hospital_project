@@ -5,7 +5,7 @@
 @layer base {
   html, body {
     font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
-    background-color: #F8FAFC;
+    background-color: #EEF3F2;
     color: #0f172a;
     font-size: 16px;
     /* Never let a long word, badge, or map pane push the page sideways

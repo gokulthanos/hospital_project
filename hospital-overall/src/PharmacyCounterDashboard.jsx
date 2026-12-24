@@ -146,9 +146,11 @@ export default function PharmacyCounterDashboard() {
   };
 
   return (
-    <div className="animate-page min-h-screen flex flex-col bg-slate-100">
+    <div className="animate-page h-[100dvh] flex flex-col bg-slate-100 overflow-hidden">
+      {/* Fixed top navigation (header + sub-nav stay put; only main below scrolls) */}
+      <div className="no-print sticky top-0 z-30 shrink-0">
       {/* Top Bar */}
-      <header className="no-print bg-[#0F766E] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-md">
+      <header className="no-print bg-[#0F766E] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white text-[#0F766E] flex items-center justify-center shadow">
             <Pill className="w-5 h-5" />
@@ -234,8 +236,10 @@ export default function PharmacyCounterDashboard() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="flex-1 p-4 sm:p-5">
+      </div>
+
+      {/* Main Content — the only vertical scroll area */}
+      <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
         {activeTab === 'counter' && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             {/* LEFT PANEL: Live Incoming Prescriptions */}

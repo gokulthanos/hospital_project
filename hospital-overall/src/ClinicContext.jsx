@@ -71,10 +71,43 @@ function withPatientIds(state) {
   };
 }
 
+// Union any missing seed records (by id) into loaded/synced state.
+// Existing saved records keep their edits; new seed collections
+// (queue history, paid billing rows, demo-patient records, extra
+// clinics/staff/accounts) appear instead of blank states. Idempotent.
+function mergeSeedData(state) {
+  if (!state || !Array.isArray(state.queue)) return state;
+  const mergeById = (savedArr, seedArr) => {
+    const rows = Array.isArray(savedArr) ? savedArr : [];
+    const ids = new Set(rows.map((r) => r && r.id).filter(Boolean));
+    return [...rows, ...(seedArr || []).filter((r) => r && r.id && !ids.has(r.id))];
+  };
+  return {
+    ...state,
+    doctors: mergeById(state.doctors, INITIAL_DOCTORS),
+    queue: mergeById(state.queue, INITIAL_QUEUE),
+    inventory: mergeById(state.inventory, INITIAL_INVENTORY),
+    prescriptions: mergeById(state.prescriptions, INITIAL_PRESCRIPTIONS),
+    labOrders: mergeById(state.labOrders, INITIAL_LAB_ORDERS),
+    appointments: mergeById(state.appointments, INITIAL_APPOINTMENTS),
+    staff: mergeById(state.staff, STAFF_DIRECTORY),
+    staffAccounts: mergeById(state.staffAccounts, INITIAL_STAFF_ACCOUNTS),
+    clinics: mergeById(state.clinics, INITIAL_CLINICS),
+    alerts:
+      Array.isArray(state.alerts) && state.alerts.length > 0
+        ? state.alerts
+        : [
+            { id: 'al-1', type: 'warning', message: 'Dr. Karthik Subramanian running ~12m delayed (Cabin 103)', time: '09:30 AM' },
+            { id: 'al-2', type: 'danger', message: 'Low Stock: Amoxicillin 500mg + Clav (18 left)', time: '09:22 AM' },
+            { id: 'al-3', type: 'danger', message: 'Low Stock: Cough Syrup (Benadryl DR) (14 left)', time: '09:15 AM' },
+          ],
+  };
+}
+
 function getInitialData() {
   const saved = clinicApi.loadState();
   if (saved && Array.isArray(saved.doctors) && Array.isArray(saved.queue)) {
-    return withPatientIds({
+    return withPatientIds(mergeSeedData({
       ...saved,
       staffAccounts:
         Array.isArray(saved.staffAccounts) && saved.staffAccounts.length > 0
@@ -85,7 +118,7 @@ function getInitialData() {
       activePatientToken: saved.activePatientToken !== undefined ? saved.activePatientToken : '#14',
       patientClinicId: saved.patientClinicId || 'cauvery-clinic',
       patientMilestoneStep: saved.patientMilestoneStep ?? 0,
-    });
+    }));
   }
   return withPatientIds({
     doctors: INITIAL_DOCTORS,
@@ -146,7 +179,8 @@ export function ClinicProvider({ children }) {
     return clinicApi.startStateSync((remote) => {
       setData((prev) => {
         if (!remote || !Array.isArray(remote.doctors) || !Array.isArray(remote.queue)) return prev;
-        return JSON.stringify(prev) === JSON.stringify(remote) ? prev : remote;
+        const merged = withPatientIds(mergeSeedData(remote));
+        return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
       });
     });
   }, []);

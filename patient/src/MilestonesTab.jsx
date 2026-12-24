@@ -15,7 +15,7 @@ export function MilestoneTimeline({ entry, prescriptions, labOrders, compact = f
                 s.state === 'done'
                   ? 'bg-[#0F766E] border-[#0F766E] text-white'
                   : s.state === 'active'
-                  ? 'bg-teal-50 border-[#0F766E] text-[#0F766E] ring-4 ring-teal-100'
+                  ? 'bg-teal-50 border-[#0F766E] text-[#0F766E] ring-4 ring-teal-100 animate-pulse'
                   : 'bg-white border-slate-200 text-slate-400'
               }`}
             >
@@ -128,7 +128,7 @@ export default function MilestonesTab({ t }) {
           </div>
         )}
         <p className="text-xs text-slate-400 mt-3">
-          Milestones are derived from your actual queue, prescription, lab and payment records.
+          Milestones are derived from your actual queue, prescription and lab records.
         </p>
       </section>
     </div>

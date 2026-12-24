@@ -116,6 +116,45 @@ export const INITIAL_STAFF_ACCOUNTS = [
     lastLogin: '21 Dec 2026, 08:05 AM',
     updatedAt: '21 Dec 2026',
   },
+  {
+    id: 'user-doc-3',
+    staffId: 'st-4',
+    name: 'Dr. Karthik Subramanian',
+    title: 'Cardiology · Cabin 103',
+    email: 'dr.karthik@cauveryclinic.in',
+    password: 'doc',
+    role: 'doctor',
+    doctorId: 'doc-3',
+    active: true,
+    lastLogin: '21 Dec 2026, 09:02 AM',
+    updatedAt: '21 Dec 2026',
+  },
+  {
+    id: 'user-doc-4',
+    staffId: 'st-5',
+    name: 'Dr. Divya Narayanan',
+    title: 'Gynecology · Cabin 104',
+    email: 'dr.divya@cauveryclinic.in',
+    password: 'doc',
+    role: 'doctor',
+    doctorId: 'doc-4',
+    active: true,
+    lastLogin: '21 Dec 2026, 09:31 AM',
+    updatedAt: '21 Dec 2026',
+  },
+  {
+    id: 'user-nurse',
+    staffId: 'st-7',
+    name: 'Selvi Manoharan',
+    title: 'Head Nurse · OPD Triage',
+    email: 'selvi@cauveryclinic.in',
+    password: 'nurse',
+    role: 'pharmacy',
+    doctorId: null,
+    active: true,
+    lastLogin: '21 Dec 2026, 07:52 AM',
+    updatedAt: '21 Dec 2026',
+  },
 ];
 
 export const INITIAL_DOCTORS = [
@@ -135,6 +174,8 @@ export const INITIAL_DOCTORS = [
     idleMins: 1.4,
     status: 'On Time', // 'On Time' | 'Delayed' | 'Paused'
     seenToday: 11,
+    rating: 4.8,
+    reviewsCount: 218,
   },
   {
     id: 'doc-2',
@@ -152,6 +193,8 @@ export const INITIAL_DOCTORS = [
     idleMins: 1.7,
     status: 'On Time',
     seenToday: 8,
+    rating: 4.7,
+    reviewsCount: 164,
   },
   {
     id: 'doc-3',
@@ -169,6 +212,8 @@ export const INITIAL_DOCTORS = [
     idleMins: 0.9,
     status: 'Delayed',
     seenToday: 5,
+    rating: 4.6,
+    reviewsCount: 96,
   },
   {
     id: 'doc-4',
@@ -186,6 +231,8 @@ export const INITIAL_DOCTORS = [
     idleMins: 2.1,
     status: 'Paused',
     seenToday: 3,
+    rating: 4.9,
+    reviewsCount: 87,
   },
 ];
 
@@ -590,6 +637,20 @@ export const INITIAL_QUEUE = [
     tests: [],
     medicines: [],
   },
+  // --- Earlier completed visits (doctor history, patient previous tokens) ---
+  { id: 'tok-vig-06', token: '#06', seq: 6, name: 'Vignesh K.', age: 34, gender: 'Male', phone: '+91 98422 11409', language: 'English', doctorId: 'doc-1', doctorName: 'Dr. Rajesh Kumar', reason: 'Fever, headache & body ache', history: 'Occasional migraine. No drug allergies.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: false, push_back_count: 0, checkInTime: '08:05 AM', completedAt: '08:24 AM', waitMins: 10, consultMins: 9, diagnosis: 'Viral Pyrexia', notes: 'Review CBC report with doctor. Adequate fluids.', nextVisitDate: new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10), tests: ['CBC Blood Test'], medicines: [{ id: 'mv1', name: 'Paracetamol 650mg (Dolo 650)', dose: '1-0-1', duration: '3 days', notes: 'After food', qty: 6 }] },
+  { id: 'tok-vig-07', token: '#07', seq: 7, name: 'Vignesh K.', age: 34, gender: 'Male', phone: '+91 98422 11409', language: 'English', doctorId: 'doc-1', doctorName: 'Dr. Rajesh Kumar', reason: 'Acidity after meals & bloating', history: 'Occasional migraine. No drug allergies.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:18 AM', completedAt: '08:36 AM', waitMins: 9, consultMins: 8, diagnosis: 'Acute Gastritis', notes: 'Avoid spicy food for 1 week.', nextVisitDate: '2026-12-30', tests: ['Urine Routine'], medicines: [{ id: 'mv2', name: 'Pantoprazole 40mg (Pan 40)', dose: '1-0-0', duration: '5 days', notes: 'Before breakfast', qty: 5 }] },
+  { id: 'tok-01', token: '#01', seq: 1, name: 'Aravind M.', age: 29, gender: 'Male', phone: '+91 97901 33412', language: 'English', doctorId: 'doc-1', doctorName: 'Dr. Rajesh Kumar', reason: 'Seasonal allergy review', history: 'Dust allergy during winter.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:02 AM', completedAt: '08:11 AM', waitMins: 6, consultMins: 7, diagnosis: 'Allergic Rhinitis', notes: 'Continue Cetirizine at bedtime.', nextVisitDate: '2027-01-12', tests: [], medicines: [{ id: 'm5', name: 'Cetirizine 10mg', dose: '0-0-1', duration: '10 days', notes: 'At bedtime', qty: 10 }] },
+  { id: 'tok-02', token: '#02', seq: 2, name: 'Kavitha R.', age: 42, gender: 'Female', phone: '+91 98940 55621', language: 'தமிழ்', doctorId: 'doc-1', doctorName: 'Dr. Rajesh Kumar', reason: 'BP & sugar review', history: 'Type 2 DM (3 yrs), on Metformin 500mg BD.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:14 AM', completedAt: '08:27 AM', waitMins: 8, consultMins: 9, diagnosis: 'Type 2 DM — controlled', notes: 'Continue Metformin. HbA1c advised at next visit.', nextVisitDate: '2027-01-05', tests: ['HbA1c'], medicines: [{ id: 'm6', name: 'Metformin 500mg', dose: '1-0-1', duration: '30 days', notes: 'After food', qty: 30 }] },
+  { id: 'tok-03', token: '#03', seq: 3, name: 'Murugan P.', age: 65, gender: 'Male', phone: '+91 94421 77304', language: 'தமிழ்', doctorId: 'doc-1', doctorName: 'Dr. Rajesh Kumar', reason: 'Knee stiffness review', history: 'Mild osteoarthritis.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:26 AM', completedAt: '08:40 AM', waitMins: 11, consultMins: 10, diagnosis: 'Knee Osteoarthritis', notes: 'Physiotherapy advised. Review in 2 weeks.', nextVisitDate: '2027-01-08', tests: [], medicines: [{ id: 'm7', name: 'Ibuprofen 400mg', dose: '1-0-1', duration: '5 days', notes: 'After food', qty: 10 }] },
+  { id: 'tok-p03', token: 'P-03', seq: 3, name: 'Anitha V.', age: 6, gender: 'Female', phone: '+91 96775 20198', language: 'English', doctorId: 'doc-2', doctorName: 'Dr. Priya Selvam', reason: 'Cold & running nose', history: 'Vaccinations up to date.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:38 AM', completedAt: '08:50 AM', waitMins: 7, consultMins: 8, diagnosis: 'Common Cold (URI)', notes: 'Saline drops advised. Review if fever.', nextVisitDate: '', tests: [], medicines: [{ id: 'm8', name: 'Cough Syrup (Benadryl DR)', dose: '5ml TDS', duration: '3 days', notes: 'After food', qty: 1 }] },
+  { id: 'tok-p04', token: 'P-04', seq: 4, name: 'Meera S.', age: 9, gender: 'Female', phone: '+91 98430 12345', language: 'English', doctorId: 'doc-2', doctorName: 'Dr. Priya Selvam', reason: 'Allergic skin rash review', history: 'No prior eczema.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:47 AM', completedAt: '09:00 AM', waitMins: 9, consultMins: 9, diagnosis: 'Allergic Dermatitis', notes: 'Keep skin moisturised.', nextVisitDate: '', tests: [], medicines: [{ id: 'm9', name: 'Cetirizine 10mg', dose: '0-0-1', duration: '5 days', notes: 'At bedtime (half tablet)', qty: 5 }] },
+  { id: 'tok-p05', token: 'P-05', seq: 5, name: 'Deepa N.', age: 26, gender: 'Female', phone: '+91 90425 49811', language: 'English', doctorId: 'doc-2', doctorName: 'Dr. Priya Selvam', reason: 'Allergic rhinitis follow-up', history: 'Dust allergy.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: false, push_back_count: 0, checkInTime: '08:35 AM', completedAt: '08:49 AM', waitMins: 8, consultMins: 9, diagnosis: 'Allergic Rhinitis', notes: 'Continue Cetirizine at bedtime.', nextVisitDate: '', tests: [], medicines: [{ id: 'm10', name: 'Cetirizine 10mg', dose: '0-0-1', duration: '10 days', notes: 'At bedtime', qty: 10 }] },
+  { id: 'tok-p06', token: 'P-06', seq: 6, name: 'Harish N.', age: 4, gender: 'Male', phone: '+91 90425 49811', language: 'தமிழ்', doctorId: 'doc-2', doctorName: 'Dr. Priya Selvam', reason: 'Routine immunization', history: 'Healthy child.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '08:58 AM', completedAt: '09:12 AM', waitMins: 10, consultMins: 8, diagnosis: 'Immunization done', notes: 'Next vaccine due as per card.', nextVisitDate: '2027-02-04', tests: [], medicines: [] },
+  { id: 'tok-c03', token: 'C-03', seq: 3, name: 'Rajammal K.', age: 71, gender: 'Female', phone: '+91 98422 77112', language: 'தமிழ்', doctorId: 'doc-3', doctorName: 'Dr. Karthik Subramanian', reason: 'Hypertension review', history: 'On Telmisartan 40mg.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '09:05 AM', completedAt: '09:22 AM', waitMins: 12, consultMins: 12, diagnosis: 'Hypertension — controlled', notes: 'Continue Telmisartan 40mg OD.', nextVisitDate: '2027-01-19', tests: ['Lipid Profile'], medicines: [{ id: 'm11', name: 'Telmisartan 40mg', dose: '1-0-0', duration: '30 days', notes: 'Morning', qty: 30 }] },
+  { id: 'tok-c04', token: 'C-04', seq: 4, name: 'Balasubramanian D.', age: 54, gender: 'Male', phone: '+91 97890 44321', language: 'English', doctorId: 'doc-3', doctorName: 'Dr. Karthik Subramanian', reason: 'Palpitations review', history: 'No previous cardiac events.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '09:12 AM', completedAt: '09:28 AM', waitMins: 11, consultMins: 13, diagnosis: 'Sinus Tachycardia — benign', notes: 'ECG normal. Review in 2 weeks.', nextVisitDate: '2027-01-09', tests: ['ECG'], medicines: [] },
+  { id: 'tok-g02', token: 'G-02', seq: 2, name: 'Pavithra R.', age: 28, gender: 'Female', phone: '+91 96001 88442', language: 'English', doctorId: 'doc-4', doctorName: 'Dr. Divya Narayanan', reason: 'Antenatal review (20 weeks)', history: 'Primi gravida.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: false, push_back_count: 0, checkInTime: '09:20 AM', completedAt: '09:36 AM', waitMins: 10, consultMins: 10, diagnosis: 'Antenatal — normal', notes: 'Continue iron tablets. USG advised.', nextVisitDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10), tests: ['CBC Blood Test'], medicines: [{ id: 'm12', name: 'Vitamin D3 60K', dose: '1-0-0', duration: '4 weeks', notes: 'Weekly', qty: 4 }] },
+  { id: 'tok-g03', token: 'G-03', seq: 3, name: 'Meena K.', age: 32, gender: 'Female', phone: '+91 96290 44556', language: 'தமிழ்', doctorId: 'doc-4', doctorName: 'Dr. Divya Narayanan', reason: 'Irregular cycles review', history: 'No chronic illness.', status: 'completed', is_near: true, isEmergency: false, isWalkIn: true, push_back_count: 0, checkInTime: '09:33 AM', completedAt: '09:47 AM', waitMins: 9, consultMins: 11, diagnosis: 'PCOS — lifestyle plan', notes: 'Weight & diet counselling done.', nextVisitDate: '2027-01-16', tests: ['Urine Routine'], medicines: [{ id: 'm13', name: 'Metformin 500mg', dose: '1-0-1', duration: '30 days', notes: 'After food', qty: 30 }] },
 ];
 
 export const INITIAL_INVENTORY = [
@@ -695,6 +756,22 @@ export const INITIAL_PRESCRIPTIONS = [
       { name: 'Montelukast + Levocetirizine', qty: 10, dose: '0-0-1', days: '10 days', unitPrice: 16.5 },
     ],
   },
+  // --- Active Rx for the demo patient (#14) + earlier paid/collected Rx per doctor ---
+  { id: 'rx-14', token: '#14', patientName: 'Vignesh K.', age: 34, gender: 'Male', phone: '+91 98422 11409', doctorName: 'Dr. Rajesh Kumar', sentAt: '09:35 AM', status: 'NEW PRESCRIPTION', testsOrdered: ['CBC Blood Test', 'HbA1c'], labAdvance: 870, paymentMethod: 'UPI', paymentStatus: 'Pending', paidAt: null, diagnosis: 'Viral Pyrexia with fatigue', items: [{ name: 'Paracetamol 650mg (Dolo 650)', qty: 10, dose: '1-0-1', days: '5 days', unitPrice: 2.5 }, { name: 'Pantoprazole 40mg (Pan 40)', qty: 5, dose: '1-0-0', days: '5 days', unitPrice: 11.5 }, { name: 'ORS Sachet (Electral)', qty: 4, dose: '1 sachet / 1L', days: '2 days', unitPrice: 22.0 }] },
+  { id: 'rx-vig-06', token: '#06', patientName: 'Vignesh K.', age: 34, gender: 'Male', phone: '+91 98422 11409', doctorName: 'Dr. Rajesh Kumar', sentAt: '08:24 AM', status: 'COLLECTED', testsOrdered: ['CBC Blood Test'], labAdvance: 350, paymentMethod: 'Card', paymentStatus: 'Paid', paidAt: '08:31 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Viral Pyrexia', items: [{ name: 'Paracetamol 650mg (Dolo 650)', qty: 6, dose: '1-0-1', days: '3 days', unitPrice: 2.5 }] },
+  { id: 'rx-vig-07', token: '#07', patientName: 'Vignesh K.', age: 34, gender: 'Male', phone: '+91 98422 11409', doctorName: 'Dr. Rajesh Kumar', sentAt: '08:36 AM', status: 'COLLECTED', testsOrdered: ['Urine Routine'], labAdvance: 180, paymentMethod: 'UPI', paymentStatus: 'Paid', paidAt: '08:43 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Acute Gastritis', items: [{ name: 'Pantoprazole 40mg (Pan 40)', qty: 5, dose: '1-0-0', days: '5 days', unitPrice: 11.5 }] },
+  { id: 'rx-01', token: '#01', patientName: 'Aravind M.', age: 29, gender: 'Male', phone: '+91 97901 33412', doctorName: 'Dr. Rajesh Kumar', sentAt: '08:11 AM', status: 'COLLECTED', testsOrdered: [], labAdvance: 0, paymentMethod: 'UPI', paymentStatus: 'Paid', paidAt: '08:17 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Allergic Rhinitis', items: [{ name: 'Cetirizine 10mg', qty: 10, dose: '0-0-1', days: '10 days', unitPrice: 4.0 }] },
+  { id: 'rx-02', token: '#02', patientName: 'Kavitha R.', age: 42, gender: 'Female', phone: '+91 98940 55621', doctorName: 'Dr. Rajesh Kumar', sentAt: '08:27 AM', status: 'COLLECTED', testsOrdered: ['HbA1c'], labAdvance: 520, paymentMethod: 'Cash', paymentStatus: 'Paid', paidAt: '08:35 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Type 2 DM — controlled', items: [{ name: 'Metformin 500mg', qty: 30, dose: '1-0-1', days: '30 days', unitPrice: 3.5 }] },
+  { id: 'rx-03', token: '#03', patientName: 'Murugan P.', age: 65, gender: 'Male', phone: '+91 94421 77304', doctorName: 'Dr. Rajesh Kumar', sentAt: '08:40 AM', status: 'READY', testsOrdered: [], labAdvance: 0, paymentMethod: 'Cash', paymentStatus: 'Pending', paidAt: null, diagnosis: 'Knee Osteoarthritis', items: [{ name: 'Ibuprofen 400mg', qty: 10, dose: '1-0-1', days: '5 days', unitPrice: 5.0 }] },
+  { id: 'rx-p03', token: 'P-03', patientName: 'Anitha V.', age: 6, gender: 'Female', phone: '+91 96775 20198', doctorName: 'Dr. Priya Selvam', sentAt: 'In Cabin', status: 'DOCTOR CONSULTING', testsOrdered: [], labAdvance: 0, paymentMethod: 'UPI', paymentStatus: 'Pending', paidAt: null, diagnosis: 'Draft — Mild Otitis Media', items: [{ name: 'Amoxicillin 500mg + Clav', qty: 6, dose: '1-0-1', days: '3 days', unitPrice: 32.0 }] },
+  { id: 'rx-p04', token: 'P-04', patientName: 'Meera S.', age: 9, gender: 'Female', phone: '+91 98430 12345', doctorName: 'Dr. Priya Selvam', sentAt: '09:00 AM', status: 'COLLECTED', testsOrdered: [], labAdvance: 0, paymentMethod: 'Card', paymentStatus: 'Paid', paidAt: '09:06 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Allergic Dermatitis', items: [{ name: 'Cetirizine 10mg', qty: 5, dose: '0-0-1', days: '5 days', unitPrice: 4.0 }] },
+  { id: 'rx-p06', token: 'P-06', patientName: 'Harish N.', age: 4, gender: 'Male', phone: '+91 90425 49811', doctorName: 'Dr. Priya Selvam', sentAt: '09:12 AM', status: 'COLLECTED', testsOrdered: [], labAdvance: 0, paymentMethod: 'Cash', paymentStatus: 'Paid', paidAt: '09:18 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Immunization done', items: [{ name: 'Paracetamol 650mg (Dolo 650)', qty: 4, dose: '1-0-1', days: '2 days', unitPrice: 2.5 }] },
+  { id: 'rx-c03', token: 'C-03', patientName: 'Rajammal K.', age: 71, gender: 'Female', phone: '+91 98422 77112', doctorName: 'Dr. Karthik Subramanian', sentAt: '09:22 AM', status: 'COLLECTED', testsOrdered: ['Lipid Profile'], labAdvance: 550, paymentMethod: 'UPI', paymentStatus: 'Paid', paidAt: '09:30 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Hypertension — controlled', items: [{ name: 'Telmisartan 40mg', qty: 30, dose: '1-0-0', days: '30 days', unitPrice: 14.0 }] },
+  { id: 'rx-c04', token: 'C-04', patientName: 'Balasubramanian D.', age: 54, gender: 'Male', phone: '+91 97890 44321', doctorName: 'Dr. Karthik Subramanian', sentAt: '09:28 AM', status: 'READY', testsOrdered: ['ECG'], labAdvance: 300, paymentMethod: 'Card', paymentStatus: 'Pending', paidAt: null, diagnosis: 'Sinus Tachycardia — benign', items: [{ name: 'Vitamin D3 60K', qty: 4, dose: '1-0-0', days: '4 weeks', unitPrice: 38.0 }] },
+  { id: 'rx-g02', token: 'G-02', patientName: 'Pavithra R.', age: 28, gender: 'Female', phone: '+91 96001 88442', doctorName: 'Dr. Divya Narayanan', sentAt: '09:36 AM', status: 'COLLECTED', testsOrdered: ['CBC Blood Test'], labAdvance: 350, paymentMethod: 'UPI', paymentStatus: 'Paid', paidAt: '09:44 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Antenatal — normal', items: [{ name: 'Vitamin D3 60K', qty: 4, dose: '1-0-0', days: '4 weeks', unitPrice: 38.0 }] },
+  { id: 'rx-g03', token: 'G-03', patientName: 'Meena K.', age: 32, gender: 'Female', phone: '+91 96290 44556', doctorName: 'Dr. Divya Narayanan', sentAt: '09:47 AM', status: 'NEW PRESCRIPTION', testsOrdered: ['Urine Routine'], labAdvance: 180, paymentMethod: 'Cash', paymentStatus: 'Pending', paidAt: null, diagnosis: 'PCOS — lifestyle plan', items: [{ name: 'Metformin 500mg', qty: 30, dose: '1-0-1', days: '30 days', unitPrice: 3.5 }] },
+  { id: 'rx-c05', token: 'C-05', patientName: 'Suresh G.', age: 62, gender: 'Male', phone: '+91 94432 55678', doctorName: 'Dr. Karthik Subramanian', sentAt: 'In Cabin', status: 'DOCTOR CONSULTING', testsOrdered: ['Lipid Profile', 'ECG'], labAdvance: 850, paymentMethod: 'UPI', paymentStatus: 'Pending', paidAt: null, diagnosis: 'Draft — Stable Angina follow-up', items: [{ name: 'Telmisartan 40mg', qty: 30, dose: '1-0-0', days: '30 days', unitPrice: 14.0 }] },
+  { id: 'rx-08', token: '#08', patientName: 'Prakash V.', age: 39, gender: 'Male', phone: '+91 98422 33001', doctorName: 'Dr. Rajesh Kumar', sentAt: '08:20 AM', status: 'COLLECTED', testsOrdered: ['Urine Routine'], labAdvance: 180, paymentMethod: 'Cash', paymentStatus: 'Paid', paidAt: '08:26 AM', paidDate: new Date().toISOString().slice(0, 10), diagnosis: 'Back Strain', items: [{ name: 'Ibuprofen 400mg', qty: 6, dose: '1-0-1', days: '3 days', unitPrice: 5.0 }] },
 ];
 
 export const INITIAL_LAB_ORDERS = [
@@ -768,6 +845,23 @@ export const INITIAL_LAB_ORDERS = [
     paymentMethod: null,
     amount: 450,
   },
+  // --- Demo patient (#14) labs + paid labs for billing history ---
+  { id: 'lab-14', token: '#14', patientName: 'Vignesh K.', testName: 'CBC Blood Test', category: 'Hematology', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '09:35 AM', status: 'Ready', paymentStatus: 'Pending', paymentMethod: null, amount: 350 },
+  { id: 'lab-15', token: '#14', patientName: 'Vignesh K.', testName: 'HbA1c', category: 'Biochemistry', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '09:35 AM', status: 'Pending', paymentStatus: 'Pending', paymentMethod: null, amount: 520 },
+  { id: 'lab-vig06', token: '#06', patientName: 'Vignesh K.', testName: 'CBC Blood Test', category: 'Hematology', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '08:24 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'Card', paymentAmount: 350, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '08:31 AM', amount: 350 },
+  { id: 'lab-vig07', token: '#07', patientName: 'Vignesh K.', testName: 'Urine Routine', category: 'Pathology', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '08:36 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'UPI', paymentAmount: 180, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '08:43 AM', amount: 180 },
+  { id: 'lab-02', token: '#02', patientName: 'Kavitha R.', testName: 'HbA1c', category: 'Biochemistry', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '08:27 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'Cash', paymentAmount: 520, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '08:35 AM', amount: 520 },
+  { id: 'lab-p03', token: 'P-03', patientName: 'Anitha V.', testName: 'CBC Blood Test', category: 'Hematology', orderedBy: 'Dr. Priya Selvam', deliveredBy: 'Diagnostics Lab', orderedAt: '08:50 AM', status: 'Ready', paymentStatus: 'Pending', paymentMethod: null, amount: 350 },
+  { id: 'lab-p06', token: 'P-06', patientName: 'Harish N.', testName: 'CBC Blood Test', category: 'Hematology', orderedBy: 'Dr. Priya Selvam', deliveredBy: 'Diagnostics Lab', orderedAt: '09:12 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'Cash', paymentAmount: 350, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '09:18 AM', amount: 350 },
+  { id: 'lab-c03', token: 'C-03', patientName: 'Rajammal K.', testName: 'Lipid Profile', category: 'Biochemistry', orderedBy: 'Dr. Karthik Subramanian', deliveredBy: 'Diagnostics Lab', orderedAt: '09:22 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'UPI', paymentAmount: 550, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '09:30 AM', amount: 550 },
+  { id: 'lab-c04', token: 'C-04', patientName: 'Balasubramanian D.', testName: 'ECG', category: 'Cardiology', orderedBy: 'Dr. Karthik Subramanian', deliveredBy: 'Diagnostics Lab', orderedAt: '09:28 AM', status: 'Pending', paymentStatus: 'Pending', paymentMethod: null, amount: 300 },
+  { id: 'lab-g02', token: 'G-02', patientName: 'Pavithra R.', testName: 'CBC Blood Test', category: 'Hematology', orderedBy: 'Dr. Divya Narayanan', deliveredBy: 'Diagnostics Lab', orderedAt: '09:36 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'UPI', paymentAmount: 350, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '09:44 AM', amount: 350 },
+  { id: 'lab-g03', token: 'G-03', patientName: 'Meena K.', testName: 'Urine Routine', category: 'Pathology', orderedBy: 'Dr. Divya Narayanan', deliveredBy: 'Diagnostics Lab', orderedAt: '09:47 AM', status: 'Pending', paymentStatus: 'Pending', paymentMethod: null, amount: 180 },
+  { id: 'lab-01', token: '#01', patientName: 'Aravind M.', testName: 'Urine Routine', category: 'Pathology', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '08:11 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'UPI', paymentAmount: 180, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '08:17 AM', amount: 180 },
+  { id: 'lab-03', token: '#03', patientName: 'Murugan P.', testName: 'Urine Routine', category: 'Pathology', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '08:40 AM', status: 'Ready', paymentStatus: 'Pending', paymentMethod: null, amount: 180 },
+  { id: 'lab-p04', token: 'P-04', patientName: 'Meera S.', testName: 'CBC Blood Test', category: 'Hematology', orderedBy: 'Dr. Priya Selvam', deliveredBy: 'Diagnostics Lab', orderedAt: '09:00 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'Card', paymentAmount: 350, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '09:06 AM', amount: 350 },
+  { id: 'lab-p05', token: 'P-05', patientName: 'Deepa N.', testName: 'Urine Routine', category: 'Pathology', orderedBy: 'Dr. Priya Selvam', deliveredBy: 'Diagnostics Lab', orderedAt: '08:49 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'Card', paymentAmount: 180, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '08:55 AM', amount: 180 },
+  { id: 'lab-08', token: '#08', patientName: 'Prakash V.', testName: 'Urine Routine', category: 'Pathology', orderedBy: 'Dr. Rajesh Kumar', deliveredBy: 'Diagnostics Lab', orderedAt: '08:20 AM', status: 'Ready', paymentStatus: 'Paid', paymentMethod: 'Cash', paymentAmount: 180, paymentDate: new Date().toISOString().slice(0, 10), paymentTime: '08:26 AM', amount: 180 },
 ];
 
 export const INITIAL_APPOINTMENTS = [
@@ -775,15 +869,28 @@ export const INITIAL_APPOINTMENTS = [
   { id: 'apt-2', time: '10:45 AM', patientName: 'Manikandan S.', phone: '+91 94431 99881', doctorName: 'Dr. Karthik Subramanian', type: 'New Consult', status: 'Confirmed' },
   { id: 'apt-3', time: '11:00 AM', patientName: 'Janani R.', phone: '+91 97901 22334', doctorName: 'Dr. Priya Selvam', type: 'Vaccination', status: 'Checked In' },
   { id: 'apt-4', time: '11:30 AM', patientName: 'Senthil P.', phone: '+91 98940 77889', doctorName: 'Dr. Divya Narayanan', type: 'Review', status: 'Pending' },
+  { id: 'apt-5', time: '10:15 AM', patientName: 'Vignesh K.', phone: '+91 98422 11409', doctorName: 'Dr. Rajesh Kumar', type: 'Follow-up', status: 'Confirmed' },
+  { id: 'apt-6', time: '10:50 AM', patientName: 'Aravind M.', phone: '+91 97901 33412', doctorName: 'Dr. Rajesh Kumar', type: 'Review', status: 'Confirmed' },
+  { id: 'apt-7', time: '11:15 AM', patientName: 'Kavitha R.', phone: '+91 98940 55621', doctorName: 'Dr. Rajesh Kumar', type: 'BP & Sugar Review', status: 'Checked In' },
+  { id: 'apt-8', time: '11:45 AM', patientName: 'Murugan P.', phone: '+91 94421 77304', doctorName: 'Dr. Rajesh Kumar', type: 'Follow-up', status: 'Pending' },
+  { id: 'apt-9', time: '11:20 AM', patientName: 'Meera S.', phone: '+91 98430 12345', doctorName: 'Dr. Priya Selvam', type: 'Review', status: 'Confirmed' },
+  { id: 'apt-10', time: '12:00 PM', patientName: 'Rajammal K.', phone: '+91 98422 77112', doctorName: 'Dr. Karthik Subramanian', type: 'Hypertension Review', status: 'Confirmed' },
+  { id: 'apt-11', time: '12:15 PM', patientName: 'Pavithra R.', phone: '+91 96001 88442', doctorName: 'Dr. Divya Narayanan', type: 'Antenatal Check-up', status: 'Confirmed' },
+  { id: 'apt-12', time: '12:30 PM', patientName: 'Anitha V.', phone: '+91 96775 20198', doctorName: 'Dr. Priya Selvam', type: 'Follow-up', status: 'Pending' },
+  { id: 'apt-13', time: '12:45 PM', patientName: 'Balasubramanian D.', phone: '+91 97890 44321', doctorName: 'Dr. Karthik Subramanian', type: 'ECG Review', status: 'Pending' },
 ];
 
-// Demo staff directory: a small realistic team (4 members).
+// Demo staff directory: a small realistic team (8 members).
 // Login accounts (INITIAL_STAFF_ACCOUNTS) are unchanged.
 export const STAFF_DIRECTORY = [
   { id: 'st-1', name: 'Gokul Murugan', role: 'Hospital Admin', dept: 'Administration', shift: '07:30 - 16:00', status: 'Active', phone: '+91 98422 44100' },
   { id: 'st-2', name: 'Dr. Rajesh Kumar', role: 'Senior Physician', dept: 'General Medicine', shift: '08:00 - 13:00', status: 'Active', phone: '+91 98422 90011' },
+  { id: 'st-3', name: 'Dr. Priya Selvam', role: 'Pediatrician', dept: 'Pediatrics', shift: '08:30 - 13:00', status: 'Active', phone: '+91 98422 90022' },
+  { id: 'st-4', name: 'Dr. Karthik Subramanian', role: 'Cardiologist', dept: 'Cardiology', shift: '09:00 - 13:30', status: 'Active', phone: '+91 98422 90033' },
+  { id: 'st-5', name: 'Dr. Divya Narayanan', role: 'Gynecologist', dept: 'Gynecology', shift: '09:30 - 13:00', status: 'On Break', phone: '+91 98422 90044' },
   { id: 'st-6', name: 'Anbu S.', role: 'Pharmacy Counter Admin', dept: 'Pharmacy', shift: '08:00 - 16:00', status: 'Active', phone: '+91 98422 44120' },
   { id: 'st-7', name: 'Selvi Manoharan', role: 'Head Nurse', dept: 'OPD Triage', shift: '08:00 - 14:00', status: 'Active', phone: '+91 98422 44121' },
+  { id: 'st-8', name: 'Praveen Kumar', role: 'Lab Technician', dept: 'Diagnostics', shift: '07:30 - 15:30', status: 'Active', phone: '+91 98422 44122' },
 ];
 
 // Exactly 10 clearly-identifiable demo patient records for the
@@ -801,6 +908,35 @@ export const DEMO_PATIENTS = [
   { id: 'DEMO-PAT-009', name: 'Demo Vikram Aditya', gender: 'Male', age: 24, phone: '+91 90000 11009', bloodGroup: 'AB-', preferredLanguage: 'English' },
   { id: 'DEMO-PAT-010', name: 'Demo Kavitha Selvi', gender: 'Female', age: 38, phone: '+91 90000 11010', bloodGroup: 'A+', preferredLanguage: 'Tamil' },
 ];
+
+// Every demo patient gets one linked appointment, lab order and paid
+// prescription so the Patient Details view is never blank for them.
+{
+  const demoDoctors = ['Dr. Rajesh Kumar', 'Dr. Priya Selvam', 'Dr. Karthik Subramanian', 'Dr. Divya Narayanan'];
+  const demoTests = [
+    { testName: 'CBC Blood Test', category: 'Hematology', amount: 350 },
+    { testName: 'Urine Routine', category: 'Pathology', amount: 180 },
+    { testName: 'Lipid Profile', category: 'Biochemistry', amount: 550 },
+    { testName: 'HbA1c', category: 'Biochemistry', amount: 520 },
+  ];
+  const demoMeds = [
+    { name: 'Paracetamol 650mg (Dolo 650)', qty: 10, dose: '1-0-1', days: '5 days', unitPrice: 2.5 },
+    { name: 'Cetirizine 10mg', qty: 10, dose: '0-0-1', days: '10 days', unitPrice: 4.0 },
+    { name: 'Pantoprazole 40mg (Pan 40)', qty: 10, dose: '1-0-0', days: '10 days', unitPrice: 11.5 },
+    { name: 'Metformin 500mg', qty: 30, dose: '1-0-1', days: '30 days', unitPrice: 3.5 },
+  ];
+  const demoMethods = ['UPI', 'Cash', 'Card'];
+  DEMO_PATIENTS.forEach((p, i) => {
+    const doctorName = demoDoctors[i % demoDoctors.length];
+    const test = demoTests[i % demoTests.length];
+    const med = demoMeds[i % demoMeds.length];
+    const method = demoMethods[i % demoMethods.length];
+    const paidDate = new Date().toISOString().slice(0, 10);
+    INITIAL_APPOINTMENTS.push({ id: `apt-demo-${i + 1}`, time: i % 2 ? '11:40 AM' : '10:40 AM', patientName: p.name, phone: p.phone, doctorName, type: 'Follow-up', status: i % 3 === 2 ? 'Pending' : 'Confirmed' });
+    INITIAL_LAB_ORDERS.push({ id: `lab-demo-${i + 1}`, token: `#D${i + 1}`, patientName: p.name, testName: test.testName, category: test.category, orderedBy: doctorName, deliveredBy: 'Diagnostics Lab', orderedAt: '08:30 AM', status: i % 2 ? 'Ready' : 'Pending', paymentStatus: 'Paid', paymentMethod: method, paymentAmount: test.amount, paymentDate: paidDate, paymentTime: '08:45 AM', amount: test.amount });
+    INITIAL_PRESCRIPTIONS.push({ id: `rx-demo-${i + 1}`, token: `#D${i + 1}`, patientName: p.name, age: p.age, gender: p.gender, phone: p.phone, doctorName, sentAt: '08:40 AM', status: 'COLLECTED', testsOrdered: [test.testName], labAdvance: test.amount, paymentMethod: method, paymentStatus: 'Paid', paidAt: '08:52 AM', paidDate, diagnosis: 'Demo follow-up consultation', items: [{ ...med }] });
+  });
+}
 
 export const WAIT_TIME_TREND = [
   { time: '08:00', wait: 8 },
@@ -913,6 +1049,55 @@ export const INITIAL_CLINICS = [
     mapsUrl: 'https://maps.google.com/?q=Gandhipuram+Coimbatore+Sri+Ram+Polyclinic',
     doctors: [
       { id: 'doc-3', name: 'Dr. Revathi Bala', specialty: 'Diabetology', specialtyTa: 'நீரிழிவு மருத்துவம்', exp: '11 yrs', fee: 320, queueCount: 4, cabin: 'Room 2', status: 'On Time' },
+    ],
+  },
+  {
+    id: 'ganapathy-clinic',
+    name: 'Ganapathy Clinic',
+    nameTa: 'கணபதி கிளினிக்',
+    area: 'Kavundampalayam',
+    areaTa: 'கவுண்டம்பாளையம்',
+    address: '7, Ganapathy Nagar, Kavundampalayam, Coimbatore',
+    distanceKm: 3.1,
+    travelMins: 12,
+    waitMins: 18,
+    waitRange: '15–22 min',
+    rating: 4.5,
+    reviews: 167,
+    fee: 300,
+    isPilot: false,
+    tags: ['General', 'Family Care', 'Diabetology'],
+    mapPos: { x: 38, y: 18 },
+    lat: 11.041,
+    lng: 77.02,
+    mapsUrl: 'https://maps.google.com/?q=Kavundampalayam+Coimbatore+Clinic',
+    doctors: [
+      { id: 'doc-1', name: 'Dr. Anand Rajendran', specialty: 'General Medicine', specialtyTa: 'பொது மருத்துவம்', exp: '12 yrs', fee: 300, queueCount: 6, cabin: 'Cabin 1', status: 'On Time' },
+    ],
+  },
+  {
+    id: 'arun-hospital',
+    name: 'Arun Hospital',
+    nameTa: 'அருண் மருத்துவமனை',
+    area: 'RS Puram',
+    areaTa: 'ஆர்எஸ் புரம்',
+    address: '210, Diwan Bahadur Road, RS Puram, Coimbatore',
+    distanceKm: 7.4,
+    travelMins: 26,
+    waitMins: 25,
+    waitRange: '20–30 min',
+    rating: 4.4,
+    reviews: 286,
+    fee: 450,
+    isPilot: false,
+    tags: ['Multi-Specialty', 'Pediatrics', 'Gynecology', 'Lab'],
+    mapPos: { x: 14, y: 52 },
+    lat: 11.005,
+    lng: 76.945,
+    mapsUrl: 'https://maps.google.com/?q=RS+Puram+Coimbatore+Arun+Hospital',
+    doctors: [
+      { id: 'doc-2', name: 'Dr. Sharmila Devi', specialty: 'Pediatrics', specialtyTa: 'குழந்தை நலம்', exp: '9 yrs', fee: 400, queueCount: 5, cabin: 'Room 11', status: 'On Time' },
+      { id: 'doc-4', name: 'Dr. Lakshmi Prabha', specialty: 'Gynecology', specialtyTa: 'மகப்பேறு மருத்துவம்', exp: '13 yrs', fee: 500, queueCount: 3, cabin: 'Room 12', status: 'Delayed' },
     ],
   },
 ];

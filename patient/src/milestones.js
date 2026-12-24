@@ -5,20 +5,21 @@
 //   or Admin/Doctor desk confirmation) — NOT the patient's `is_near`
 //   "On My Way" flag, which only shows as a note on stage 1.
 // - With Doctor: entry status === 'consulting'
-// - Consultation Completed: entry status === 'completed'
 // - Prescription Created: a prescription exists for the token with items/tests
 // - Ready: pharmacy set status READY/COLLECTED, or all labs Ready (lab-only visit)
-// - Payment: prescription paymentStatus Paid / COLLECTED, or all labs Paid
+//
+// This 6-stage sequence is the single source of truth for both the
+// My Queue timeline and the floating Live Queue tracker. Stages 4
+// (Consultation Completed), 6 (Laboratory / Pharmacy Processing) and
+// 8 (Payment Completed) of the previous 9-stage sequence were removed;
+// no payment-related milestone is shown.
 
 export const MILESTONE_LABELS = [
   'Queue Joined',
   'Arrived at Hospital',
   'With Doctor',
-  'Consultation Completed',
   'Prescription Created',
-  'Laboratory / Pharmacy Processing',
   'Ready for Collection',
-  'Payment Completed',
   'Visit Completed',
 ];
 
@@ -45,29 +46,21 @@ export function deriveMilestones(entry, prescriptions = [], labOrders = []) {
   const paymentDone = rxPaid || labsPaid;
 
   // Visit closes only after consultation, and every applicable
-  // lab/pharmacy/payment step, is actually done.
+  // lab/pharmacy/payment step, is actually done. (Payment itself is
+  // no longer a tracked milestone stage.)
   const visitDone =
     consultDone &&
     (!hasMeds || (rx && rx.status === 'COLLECTED')) &&
     (!hasLabs || labsReady || pharmacyReady) &&
     (!hasMeds && !hasLabs ? true : paymentDone);
 
-  const processing =
-    prescriptionCreated &&
-    !ready &&
-    ((hasMeds && rx.status !== 'READY' && rx.status !== 'COLLECTED') ||
-      labs.some((l) => l.status !== 'Ready'));
-
   const done = [
     true, // Queue Joined
-    arrived,
-    withDoctor || consultDone,
-    consultDone,
-    prescriptionCreated,
-    processing || ready,
-    ready,
-    paymentDone,
-    visitDone,
+    arrived, // Arrived at Hospital
+    consultDone, // With Doctor (active while status === 'consulting')
+    prescriptionCreated, // Prescription Created
+    ready, // Ready for Collection
+    visitDone, // Visit Completed
   ];
 
   const notes = [
@@ -80,11 +73,8 @@ export function deriveMilestones(entry, prescriptions = [], labOrders = []) {
       ? 'On my way — waiting for desk confirmation'
       : 'Waiting for hospital desk confirmation',
     withDoctor ? 'Consultation in progress' : consultDone ? 'Completed' : '',
-    consultDone ? 'Completed' : '',
     prescriptionCreated ? 'Prescription created by doctor' : consultDone ? 'No prescription created' : '',
-    !hasMeds && !hasLabs && consultDone ? 'Not applicable for this visit' : '',
     ready ? (pharmacyReady ? 'Pharmacy: ' + rx.status : 'Lab reports ready') : '',
-    paymentDone ? 'Payment completed' : '',
     visitDone ? 'Visit completed' : '',
   ];
 
@@ -94,11 +84,8 @@ export function deriveMilestones(entry, prescriptions = [], labOrders = []) {
     if (done[i]) state = 'done';
     else if (!activeAssigned && done.slice(0, i).every(Boolean)) {
       // First incomplete stage after all previous stages are done is active.
-      // Processing (index 5) is not applicable when there are no meds/labs.
-      if (!(i === 5 && !hasMeds && !hasLabs)) {
-        state = 'active';
-        activeAssigned = true;
-      }
+      state = 'active';
+      activeAssigned = true;
     }
     return { label, state, note: notes[i] || '' };
   });

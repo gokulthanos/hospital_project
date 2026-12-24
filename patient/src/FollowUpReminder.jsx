@@ -152,9 +152,9 @@ export default function FollowUpReminder({ t, onRebook, title, showEmpty = false
                 </span>
                 <button
                   onClick={() => onRebook?.(clinic?.id, entry.doctorId)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[48px] bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-bold px-4 rounded-2xl shrink-0 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[48px] bg-[#0E8C7C] hover:bg-[#0B6B5E] text-white text-sm font-extrabold uppercase tracking-wide px-4 rounded-xl shrink-0 transition-colors"
                 >
-                  <RotateCw className="w-4 h-4" /> {t.rebook || 'Rebook'}
+                  <RotateCw className="w-4 h-4" /> {t.rebook || 'Rebook'} Appointment
                 </button>
               </div>
             </div>

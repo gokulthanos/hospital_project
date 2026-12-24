@@ -185,11 +185,11 @@ export default function PatientLogin({ onEntered }) {
   return (
     <div className="flex-1 flex items-start justify-center p-3 sm:p-6 bg-[#F8FAFC] min-w-0">
       <div className={`animate-page w-full min-w-0 ${view === 'register' ? 'max-w-3xl' : 'max-w-lg'} bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden`}>
-        <div className="bg-[#0F766E] text-white px-4 sm:px-6 py-4 flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-white text-[#0F766E] font-extrabold text-lg flex items-center justify-center shrink-0">O</div>
+        <div className="bg-[#0E8C7C] text-white px-4 sm:px-6 py-4 flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-white text-[#0B6B5E] font-extrabold text-lg flex items-center justify-center shrink-0">O</div>
           <div>
-            <div className="font-extrabold leading-none">Cauvery Care</div>
-            <div className="text-xs text-teal-50 mt-0.5">ORDINENS TECH · Coimbatore</div>
+            <div className="font-bold leading-tight">Cauvery Clinic</div>
+            <div className="text-xs text-teal-50 mt-0.5">Coimbatore</div>
           </div>
         </div>
 

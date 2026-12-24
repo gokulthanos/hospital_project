@@ -150,14 +150,24 @@ export default function PatientDetails() {
                 ))}
               </div>
             ) : (
-              <p className="text-slate-500 italic">No visit history available</p>
+              <div className="space-y-3">
+                {getAppointmentsByPatient(selectedPatient.name).map((apt) => (
+                  <div key={apt.id} className="px-3 py-2 border rounded-xl hover:bg-slate-50 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="font-medium text-slate-900">Cauvery Clinic — Saravanampatti</div>
+                      <div className="text-xs text-slate-400">{apt.time}</div>
+                    </div>
+                    <div className="text-xs text-slate-500">Doctor: {apt.doctorName} · {apt.type}</div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
           {/* Appointments Section */}
           <div className="mt-6">
             <h3 className="text-base font-bold text-slate-900 mb-3">Appointments</h3>
-            {selectedPatient.source === 'profile' ? (
+            {true ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
@@ -196,7 +206,7 @@ export default function PatientDetails() {
           {/* Lab Orders Section */}
           <div className="mt-6">
             <h3 className="text-base font-bold text-slate-900 mb-3">Lab Orders</h3>
-            {selectedPatient.source === 'profile' ? (
+            {true ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
@@ -235,7 +245,7 @@ export default function PatientDetails() {
           {/* Prescriptions/Pharmacy Section */}
           <div className="mt-6">
             <h3 className="text-base font-bold text-slate-900 mb-3">Prescription History</h3>
-            {selectedPatient.source === 'profile' ? (
+            {true ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
