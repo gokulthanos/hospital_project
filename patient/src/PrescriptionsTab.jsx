@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Calendar, CheckCircle2, Clock, ChevronRight } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 
-const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-4 sm:p-5';
+const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-3.5 sm:p-5';
 
 export default function PrescriptionsTab({ t, onRebook }) {
   const { prescriptions, labOrders, activePatientToken, clinics } = useClinic();
@@ -41,8 +41,8 @@ export default function PrescriptionsTab({ t, onRebook }) {
   };
 
   return (
-    <div className="px-3 py-4 sm:p-6 space-y-5 max-w-xl mx-auto min-w-0">
-      <h1 className="text-lg font-extrabold text-slate-900">{t.tabRx}</h1>
+    <div className="px-3 py-3 sm:p-6 space-y-4 sm:space-y-5 max-w-xl mx-auto min-w-0">
+      <h1 className="text-base sm:text-lg font-extrabold text-slate-900">{t.tabRx}</h1>
 
       {/* Active prescription — medicines list (Screen 4) */}
       {activeRx ? (

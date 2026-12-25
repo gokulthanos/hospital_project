@@ -3,7 +3,7 @@ import { PhoneCall, CheckCircle2, Clock, ChevronRight } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { CLINIC_INFO } from './seedData';
 
-const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-4';
+const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-3.5 sm:p-4';
 
 export default function LabReportsTab({ t }) {
   const { labOrders } = useClinic();
@@ -51,9 +51,9 @@ export default function LabReportsTab({ t }) {
   };
 
   return (
-    <div className="px-3 py-4 sm:p-6 space-y-5 max-w-xl mx-auto min-w-0">
+    <div className="px-3 py-3 sm:p-6 space-y-4 sm:space-y-5 max-w-xl mx-auto min-w-0">
       <div>
-        <h1 className="text-lg font-extrabold text-slate-900">{t.tabLabs}</h1>
+        <h1 className="text-base sm:text-lg font-extrabold text-slate-900">{t.tabLabs}</h1>
         <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mt-0.5">
           {t.labOrdersTitle} ({labOrders.length})
         </div>
@@ -108,7 +108,7 @@ export default function LabReportsTab({ t }) {
                 {previous.map((report) => {
                   const expanded = !!expandedIds[report.id];
                   return (
-                    <div key={report.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5">
+                    <div key={report.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-3.5">
                       <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between">
                         <div className="min-w-0 flex-1">
                           <div className="font-bold text-[14px] text-slate-900 break-words">{report.testName}</div>
@@ -137,7 +137,7 @@ export default function LabReportsTab({ t }) {
       )}
 
       {/* Lab Helpdesk Contact */}
-      <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B6B5E]">{t.labHelpdesk}</div>
           <div className="text-[15px] font-extrabold text-slate-900 mt-0.5">{CLINIC_INFO.labHelpdesk}</div>

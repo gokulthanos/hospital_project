@@ -20,7 +20,7 @@ import { phoneDigits } from './phone';
 import { CLINIC_INFO } from './seedData';
 import FollowUpReminder from './FollowUpReminder';
 
-const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-4 sm:p-5';
+const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-3.5 sm:p-5';
 
 export default function ProfileTab({ t, onRebookClinic }) {
   const { patientProfile, updatePatientProfile, wipePatientData, clinics } = useClinic();
@@ -52,7 +52,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
       <button
         onClick={() => toggleSection(id)}
         aria-expanded={open}
-        className="w-full min-h-[52px] flex items-center gap-3 px-4 py-3 text-left hover:bg-teal-50/50 rounded-t-2xl first:rounded-t-2xl last:rounded-b-2xl"
+        className="w-full min-h-[48px] sm:min-h-[52px] flex items-center gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 text-left hover:bg-teal-50/50 rounded-t-2xl first:rounded-t-2xl last:rounded-b-2xl"
       >
         <Icon className="w-5 h-5 text-[#0B6B5E] shrink-0" />
         <span className="flex-1 min-w-0 font-bold text-[14px] text-slate-800 break-words">{label}</span>
@@ -72,7 +72,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
     patientProfile.bloodGroup;
 
   return (
-    <div className="px-3 py-4 sm:p-6 space-y-4 max-w-xl mx-auto min-w-0">
+    <div className="px-3 py-3 sm:p-6 space-y-3.5 sm:space-y-4 max-w-xl mx-auto min-w-0">
       <h1 className="sr-only text-xl sm:text-2xl font-extrabold text-slate-900">{t.tabProfile}</h1>
 
       {/* Profile card (Screen 6) */}
@@ -85,7 +85,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
             .slice(0, 2)}
         </div>
         <div className="min-w-0 space-y-0.5">
-          <div className="text-[17px] font-extrabold text-slate-900 truncate">{patientProfile.name}</div>
+          <div className="text-base sm:text-[17px] font-extrabold text-slate-900 truncate">{patientProfile.name}</div>
           <div className="text-[13px] text-slate-500 flex items-center gap-1.5 flex-wrap">
             {patientProfile.age ? <span>Age {patientProfile.age}</span> : null}
             {patientProfile.age && patientProfile.gender ? <span>·</span> : null}
@@ -107,7 +107,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
       <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden divide-y divide-slate-100">
         {menuRow('medical', FileText, t.medicalHistory || 'Medical History')}
         {openSection === 'medical' && (
-          <div className="px-4 py-3.5 bg-[#F8FAFC] text-[13px] text-slate-600 space-y-1.5 break-words animate-page">
+          <div className="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#F8FAFC] text-[13px] text-slate-600 space-y-1.5 break-words animate-page">
             {hasMedicalDetails ? (
               <>
                 {patientProfile.dob && <div>Date of Birth: <strong className="text-slate-800">{patientProfile.dob}</strong></div>}
@@ -147,14 +147,14 @@ export default function ProfileTab({ t, onRebookClinic }) {
 
         {menuRow('dependents', Users, t.linkedDependents || 'Linked Dependents')}
         {openSection === 'dependents' && (
-          <div className="px-4 py-3.5 bg-[#F8FAFC] text-[13px] text-slate-500 animate-page">
+          <div className="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#F8FAFC] text-[13px] text-slate-500 animate-page">
             {t.noDependents || 'No dependents linked yet.'}
           </div>
         )}
 
         {menuRow('notifications', Bell, t.notificationPreferences || 'Notification Preferences')}
         {openSection === 'notifications' && (
-          <div className="px-4 py-3.5 bg-[#F8FAFC] space-y-4 animate-page">
+          <div className="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#F8FAFC] space-y-4 animate-page">
             <div>
               <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 <Globe className="w-4 h-4 text-[#0B6B5E]" />
@@ -199,7 +199,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
 
         {menuRow('help', LifeBuoy, t.helpSupport || 'Help & Support')}
         {openSection === 'help' && (
-          <div className="px-4 py-3.5 bg-[#F8FAFC] text-[13px] text-slate-600 animate-page">
+          <div className="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#F8FAFC] text-[13px] text-slate-600 animate-page">
             <p>{t.helpSupportText || 'For help with your token, reports or next visit, call the clinic helpdesk.'}</p>
             <p className="mt-1.5 font-extrabold text-slate-900">
               Lab Helpdesk: {CLINIC_INFO.labHelpdesk}
