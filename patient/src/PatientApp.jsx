@@ -51,6 +51,8 @@ export default function PatientApp({ standalone = false }) {
 
   return (
     <div className={`${standalone ? 'min-h-[100dvh]' : 'min-h-[calc(100dvh-36px)]'} bg-[#EEF3F2] flex flex-col`}>
+      {/* App header only inside the app — the login screen carries its own brand/toggle (Temp2) */}
+      {isEntered && (
       <header className="bg-[#0E8C7C] text-white sticky top-0 z-40 shadow-[0_2px_10px_rgba(13,92,82,0.25)]">
         <div className="max-w-5xl mx-auto px-3 sm:px-6">
           <div className="h-14 flex items-center justify-between gap-2 sm:gap-3">
@@ -123,6 +125,7 @@ export default function PatientApp({ standalone = false }) {
           )}
         </div>
       </header>
+      )}
 
       {!isEntered ? (
         <PatientLogin onEntered={() => setIsEntered(true)} />

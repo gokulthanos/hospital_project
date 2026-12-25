@@ -20,7 +20,7 @@ import { useClinic } from './ClinicContext';
 import { MilestoneTimeline } from './MilestonesTab';
 import { deriveMilestones, previousVisitsForPatient } from './milestones';
 
-const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-4 sm:p-5';
+const cardCls = 'bg-white rounded-2xl shadow-sm border border-slate-100 p-3.5 sm:p-5';
 
 function doctorInitials(name) {
   return (name || 'D')
@@ -92,7 +92,7 @@ export default function MyQueueTab({ t, lang }) {
 
   if (!activePatientToken) {
     return (
-      <div className="px-3 py-4 sm:p-6 space-y-4 max-w-xl mx-auto min-w-0">
+      <div className="px-3 py-3 sm:p-6 space-y-3.5 sm:space-y-4 max-w-xl mx-auto min-w-0">
         <section className={`${cardCls} text-center space-y-3 mt-2`}>
           <AlertCircle className="w-10 h-10 text-slate-300 mx-auto" />
           <h1 className="text-lg font-extrabold text-slate-800">No Active Token</h1>
@@ -141,18 +141,18 @@ export default function MyQueueTab({ t, lang }) {
     : `TOKEN #${activePatientToken}`;
 
   return (
-    <div className="px-3 py-4 sm:p-6 space-y-4 max-w-xl mx-auto min-w-0">
-      {/* Token card (Screen 3) */}
-      <section className={cardCls}>
-        <div className="flex items-center gap-2.5">
-          <span className="w-10 h-10 rounded-full bg-teal-50 text-[#0B6B5E] text-sm font-extrabold flex items-center justify-center shrink-0">
+    <div className="px-3 py-3 sm:p-6 space-y-3.5 sm:space-y-4 max-w-xl mx-auto min-w-0">
+      {/* Token card (Screen 3) — compact */}
+      <section className="bg-white rounded-2xl shadow-sm border border-slate-100 p-2.5 sm:p-3">
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 rounded-full bg-teal-50 text-[#0B6B5E] text-[10px] font-extrabold flex items-center justify-center shrink-0">
             {doctorInitials(myEntry?.doctorName)}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-extrabold text-[15px] text-slate-900 truncate">
+            <div className="font-extrabold text-[13px] text-slate-900 truncate">
               {myEntry?.doctorName || 'Doctor'}
             </div>
-            <div className="text-[13px] text-slate-500 truncate">
+            <div className="text-[11px] text-slate-500 truncate">
               {doctorObj
                 ? lang === 'ta'
                   ? doctorObj.specialtyTa
@@ -162,25 +162,27 @@ export default function MyQueueTab({ t, lang }) {
                   : clinic.name}
             </div>
           </div>
-          <span className="text-[11px] font-bold bg-teal-50 text-[#0B6B5E] border border-teal-100 px-2.5 py-1 rounded-full capitalize shrink-0">
+          <span className="text-[10px] font-bold bg-teal-50 text-[#0B6B5E] border border-teal-100 px-2 py-0.5 rounded-full capitalize shrink-0">
             {myEntry?.status || 'waiting'}
           </span>
         </div>
 
-        <div className="text-center mt-4">
-          <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight break-words">
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="text-[20px] sm:text-2xl leading-none font-black text-slate-900 tracking-tight break-words shrink-0">
             {tokenLabel}
           </div>
-          <div className="mt-1.5 text-[13px] text-slate-600 flex items-center justify-center gap-1.5 flex-wrap">
-            <Users className="w-4 h-4 text-[#0E8C7C] shrink-0" />
-            <span>
-              {peopleAhead} {t.peopleAhead} · {t.liveEta}:{' '}
-              <strong className="text-slate-900">{etaRange}</strong>
-            </span>
-          </div>
-          <div className="text-[12px] text-slate-400 mt-0.5">
-            {lang === 'ta' ? clinic.nameTa : clinic.name}
-            {myEntry?.checkInTime ? ` · Visit: ${myEntry.checkInTime}` : ''}
+          <div className="text-right min-w-0">
+            <div className="text-[11px] sm:text-xs text-slate-600 flex items-center justify-end gap-1">
+              <Users className="w-3.5 h-3.5 text-[#0E8C7C] shrink-0" />
+              <span className="truncate">
+                <strong className="text-slate-900">{peopleAhead}</strong> {t.peopleAhead} · {t.liveEta}:{' '}
+                <strong className="text-slate-900">{etaRange}</strong>
+              </span>
+            </div>
+            <div className="text-[10px] text-slate-400 truncate mt-0.5">
+              {lang === 'ta' ? clinic.nameTa : clinic.name}
+              {myEntry?.checkInTime ? ` · Visit: ${myEntry.checkInTime}` : ''}
+            </div>
           </div>
         </div>
 
@@ -190,7 +192,7 @@ export default function MyQueueTab({ t, lang }) {
           onClick={isNear ? patientMarkImHere : patientMarkOnMyWay}
           disabled={deskArrived}
           aria-pressed={isNear}
-          className={`mt-4 w-full min-h-[52px] px-4 rounded-xl font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-colors ${
+          className={`mt-2 w-full min-h-[38px] sm:min-h-[42px] px-3 rounded-xl font-extrabold text-xs sm:text-[13px] tracking-wide flex items-center justify-center gap-2 transition-colors ${
             deskArrived
               ? 'bg-[#0E8C7C] text-white cursor-default'
               : 'bg-[#0E8C7C] hover:bg-[#0B6B5E] text-white shadow-sm'
@@ -198,24 +200,24 @@ export default function MyQueueTab({ t, lang }) {
         >
           {deskArrived ? (
             <>
-              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span className="min-w-0 break-words">{t.arrivedConfirmed}</span>
             </>
           ) : isNear ? (
             <>
-              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span className="min-w-0 break-words uppercase">{t.imHere}</span>
             </>
           ) : (
             <>
-              <Car className="w-5 h-5 shrink-0" />
+              <Car className="w-4 h-4 shrink-0" />
               <span className="min-w-0 break-words uppercase">
                 {t.onMyWayImHere || `I'm on my way / I'm here`}
               </span>
             </>
           )}
         </button>
-        <p className="text-[12px] text-slate-500 text-center mt-2">
+        <p className="text-[10px] text-slate-500 text-center mt-1">
           {deskArrived
             ? 'Arrival confirmed at the desk.'
             : isNear
@@ -226,7 +228,7 @@ export default function MyQueueTab({ t, lang }) {
         {/* Travel-aware leave-by — hidden once checked in (desk_arrived) */}
         {!deskArrived && (
         <div
-          className={`mt-3 rounded-xl border px-3.5 py-3 flex items-start gap-2.5 ${
+          className={`mt-1.5 rounded-xl border px-2.5 py-1.5 flex items-start gap-2.5 ${
             etaMinutes > travelMinutes ? 'bg-teal-50/60 border-teal-100' : 'bg-amber-50 border-amber-200'
           }`}
         >
@@ -235,7 +237,7 @@ export default function MyQueueTab({ t, lang }) {
               etaMinutes > travelMinutes ? 'text-[#0B6B5E]' : 'text-[#D97706]'
             }`}
           />
-          <div className="flex-1 min-w-0 text-[13px]">
+          <div className="flex-1 min-w-0 text-[11px] leading-snug">
             {etaMinutes > travelMinutes ? (
               <>
                 <span className="font-extrabold text-slate-900">
@@ -253,8 +255,8 @@ export default function MyQueueTab({ t, lang }) {
                 </span>
               </>
             )}
-            <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mr-1">
+            <div className="mt-1.5 flex items-center flex-wrap gap-x-1.5 gap-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 shrink-0">
                 {t.travelTimeLabel}:
               </span>
               {[10, 15, 20, 30].map((mins) => (
@@ -262,16 +264,16 @@ export default function MyQueueTab({ t, lang }) {
                   key={mins}
                   onClick={() => setTravelMinutes(mins)}
                   aria-pressed={travelMinutes === mins}
-                  className={`min-h-[36px] px-3 rounded-full text-[12px] font-bold border transition-all ${
-                    travelMinutes === mins
-                      ? 'bg-[#0E8C7C] text-white border-[#0E8C7C]'
-                      : 'bg-white text-[#0B6B5E] border-teal-200 hover:bg-teal-50'
-                  }`}
-                >
-                  {mins} min
-                </button>
-              ))}
-            </div>
+                  className={`min-h-[28px] sm:min-h-[32px] px-2 sm:px-2.5 rounded-full text-[11px] font-bold border transition-all ${
+                      travelMinutes === mins
+                        ? 'bg-[#0E8C7C] text-white border-[#0E8C7C]'
+                        : 'bg-white text-[#0B6B5E] border-teal-200 hover:bg-teal-50'
+                    }`}
+                  >
+                    {mins} min
+                  </button>
+                ))}
+              </div>
           </div>
         </div>
         )}
@@ -280,7 +282,7 @@ export default function MyQueueTab({ t, lang }) {
           href={clinic.mapsUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 w-full min-h-[48px] flex items-center justify-center gap-2 px-4 rounded-xl bg-white border border-[#0E8C7C] text-[#0B6B5E] text-sm font-extrabold tracking-wide hover:bg-teal-50 transition-colors"
+          className="mt-1.5 w-full min-h-[36px] sm:min-h-[40px] flex items-center justify-center gap-2 px-4 rounded-xl bg-white border border-[#0E8C7C] text-[#0B6B5E] text-xs sm:text-[13px] font-extrabold tracking-wide hover:bg-teal-50 transition-colors"
         >
           <Navigation className="w-4 h-4" />
           {t.getDirections}
@@ -288,14 +290,14 @@ export default function MyQueueTab({ t, lang }) {
         </a>
 
         {/* Horizontal 4-step tracker */}
-        <div className="mt-5 pt-4 border-t border-slate-100">
+        <div className="mt-2 pt-2 border-t border-slate-100">
           <ol className="flex items-start" aria-label={t.milestoneTitle}>
             {summarySteps.map((step, i) => (
               <li key={step.label} className="flex-1 flex flex-col items-center text-center min-w-0 px-0.5">
                 <div className="flex items-center w-full">
                   <span className={`h-0.5 flex-1 ${i === 0 ? 'bg-transparent' : step.state === 'done' || summarySteps[i - 1]?.state === 'done' ? 'bg-[#0E8C7C]' : 'bg-slate-200'}`} />
                   <span
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 border-2 ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-extrabold shrink-0 border-2 ${
                       step.state === 'done'
                         ? 'bg-[#0E8C7C] border-[#0E8C7C] text-white'
                         : step.state === 'active'
@@ -303,12 +305,12 @@ export default function MyQueueTab({ t, lang }) {
                         : 'bg-white border-slate-200 text-slate-400'
                     }`}
                   >
-                    {step.state === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" /> : i + 1}
+                    {step.state === 'done' ? <CheckCircle2 className="w-2.5 h-2.5" /> : i + 1}
                   </span>
                   <span className={`h-0.5 flex-1 ${i === summarySteps.length - 1 ? 'bg-transparent' : step.state === 'done' ? 'bg-[#0E8C7C]' : 'bg-slate-200'}`} />
                 </div>
                 <span
-                  className={`mt-1.5 text-[10px] leading-tight px-0.5 break-words ${
+                  className={`mt-0.5 text-[9px] leading-tight px-0.5 break-words ${
                     step.state === 'active'
                       ? 'font-extrabold text-[#0B6B5E]'
                       : step.state === 'done'
@@ -325,7 +327,7 @@ export default function MyQueueTab({ t, lang }) {
           <button
             onClick={() => setShowFullTimeline((s) => !s)}
             aria-expanded={showFullTimeline}
-            className="mt-4 w-full min-h-[44px] bg-[#F8FAFC] hover:bg-teal-50 border border-slate-200 text-[#0B6B5E] font-bold px-4 rounded-xl text-[13px] flex items-center justify-center gap-2 transition-colors"
+            className="mt-1.5 w-full min-h-[32px] sm:min-h-[36px] bg-[#F8FAFC] hover:bg-teal-50 border border-slate-200 text-[#0B6B5E] font-bold px-4 rounded-xl text-[11px] sm:text-xs flex items-center justify-center gap-2 transition-colors"
           >
             <span className="min-w-0 break-words">
               {showFullTimeline ? t.hideFullTimeline || 'Hide full timeline' : t.viewFullTimeline || 'View full timeline'}
@@ -334,7 +336,7 @@ export default function MyQueueTab({ t, lang }) {
           </button>
 
           {showFullTimeline && (
-            <div className="mt-4 pt-4 border-t border-slate-100">
+            <div className="mt-3 pt-3 border-t border-slate-100">
               <MilestoneTimeline entry={myEntry} prescriptions={prescriptions} labOrders={labOrders} compact />
             </div>
           )}
@@ -531,7 +533,7 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
         aria-label={t.visitDetailsTitle || 'Visit Details'}
         className="relative bg-white w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl animate-page"
       >
-        <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-5 py-4 flex items-start justify-between gap-3 rounded-t-3xl">
+        <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-4 flex items-start justify-between gap-3 rounded-t-3xl">
           <div className="min-w-0">
             <h2 className="text-[17px] font-extrabold text-slate-900">{t.visitDetailsTitle || 'Visit Details'}</h2>
             <p className="text-[12px] text-slate-500 truncate mt-0.5">
@@ -553,9 +555,9 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
           </div>
         </div>
 
-        <div className="px-5 py-4 space-y-6 pb-6">
+        <div className="px-4 py-3 space-y-5 sm:px-5 sm:py-4 sm:space-y-6 pb-5 sm:pb-6">
           <ModalSection icon={ClipboardList} title={t.visitInformation || 'Visit Information'}>
-            <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-4 gap-y-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+            <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-4 gap-y-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
               <DetailRow label={t.clinicNameLabel || 'Clinic / Hospital'} value={clinicName} />
               <DetailRow label={t.hospitalLocation || 'Location'} value={location} />
               <DetailRow label={t.doctorNameLabel || 'Doctor'} value={visit.doctorName} />
@@ -576,11 +578,11 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
 
           <ModalSection icon={Stethoscope} title={t.consultationDetails || 'Consultation Details'}>
             {consultRows.length === 0 ? (
-              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
                 {t.noConsultationDetails || 'No consultation details recorded for this visit.'}
               </p>
             ) : (
-              <dl className="space-y-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+              <dl className="space-y-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
                 {consultRows.map(([label, value]) => (
                   <DetailRow key={label} label={label} value={value} />
                 ))}
@@ -590,7 +592,7 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
 
           <ModalSection icon={Pill} title={t.prescribedMeds || 'Prescribed Medicines'}>
             {meds.length === 0 ? (
-              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
                 {t.noMedicinesForVisit || 'No medicines were prescribed for this visit.'}
               </p>
             ) : (
@@ -612,7 +614,7 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
 
           <ModalSection icon={FlaskConical} title={t.labReportsForVisit || 'Lab Reports'}>
             {labRows.length === 0 ? (
-              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
                 {t.noLabTestsForVisit || 'No lab tests were prescribed for this visit.'}
               </p>
             ) : (
@@ -674,7 +676,7 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
 
           <ModalSection icon={CreditCard} title={t.paymentDetails || 'Payment Details'}>
             {hasPaymentDetails ? (
-              <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-4 gap-y-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+              <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-4 gap-y-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
                 <DetailRow
                   label={t.totalAmount || 'Total Amount'}
                   value={totalAmount != null ? `₹${Number(totalAmount).toLocaleString('en-IN')}` : null}
@@ -684,7 +686,7 @@ function VisitDetailsModal({ visit, clinics, prescriptions, labOrders, patientPr
                 <DetailRow label={t.paymentDateTime || 'Payment Date & Time'} value={paymentDateTime} />
               </dl>
             ) : (
-              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-4">
+              <p className="text-[13px] text-slate-400 bg-[#F8FAFC] border border-slate-100 rounded-2xl p-3.5 sm:p-4">
                 {t.noPaymentDetails || 'No payment details recorded for this visit.'}
               </p>
             )}
@@ -728,7 +730,7 @@ function PreviousTokens({ previous, clinics, t, lang, open, onToggle, onSelectVi
                 type="button"
                 onClick={() => onSelectVisit?.(q)}
                 aria-haspopup="dialog"
-                className="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 flex items-center justify-between gap-3 hover:border-[#0E8C7C] hover:bg-teal-50/40 transition-colors"
+                className="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-3.5 flex items-center justify-between gap-3 hover:border-[#0E8C7C] hover:bg-teal-50/40 transition-colors"
               >
                 <span className="min-w-0 block">
                   <span className="font-bold text-[14px] text-slate-900 truncate block">

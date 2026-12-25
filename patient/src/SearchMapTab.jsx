@@ -159,7 +159,7 @@ export default function SearchMapTab({
       {/* ── Top half: live map with floating search + clinic card ─────── */}
       <section
         className={`relative overflow-hidden bg-slate-100 lg:col-span-7 lg:rounded-3xl lg:border lg:border-slate-100 lg:shadow-sm lg:sticky lg:top-[124px] lg:self-start lg:h-[calc(100dvh-150px)] lg:min-h-[480px] ${
-          inJoinView ? 'hidden lg:block' : selectedClinic ? 'h-[44dvh] min-h-[300px]' : 'h-[52dvh] min-h-[340px]'
+          inJoinView ? 'hidden lg:block' : selectedClinic ? 'h-[38dvh] min-h-[260px] sm:h-[44dvh] sm:min-h-[300px]' : 'h-[44dvh] min-h-[300px] sm:h-[52dvh] sm:min-h-[340px]'
         }`}
       >
         <ClinicMap
@@ -234,7 +234,7 @@ export default function SearchMapTab({
 
         {/* Selected-clinic card overlaid at the bottom of the map (Screen 1) */}
         {selectedClinic && !inJoinView && (
-          <div className="absolute bottom-3 left-3 right-3 z-[1000] bg-white rounded-2xl shadow-[0_8px_28px_rgba(15,23,42,0.18)] p-4 animate-page">
+          <div className="absolute bottom-3 left-3 right-3 z-[1000] bg-white rounded-2xl shadow-[0_8px_28px_rgba(15,23,42,0.18)] p-3.5 sm:p-4 animate-page">
             <div className="flex items-start justify-between gap-3">
               <div className="font-extrabold text-[15px] text-slate-900 break-words min-w-0">
                 {lang === 'ta' ? selectedClinic.nameTa : selectedClinic.name}
@@ -278,8 +278,8 @@ export default function SearchMapTab({
       <section
         className={
           inJoinView && selectedClinic
-            ? 'relative z-10 flex-1 min-w-0 px-3 pt-4 pb-8 sm:px-4 max-w-xl w-full mx-auto lg:col-span-5 lg:p-0 lg:max-w-none lg:mx-0'
-            : 'relative z-10 -mt-5 flex-1 min-w-0 rounded-t-3xl bg-[#EEF3F2] px-3 pt-4 pb-8 sm:px-4 lg:col-span-5 lg:mt-0 lg:rounded-none lg:bg-transparent lg:shadow-none lg:p-0'
+            ? 'relative z-10 flex-1 min-w-0 px-3 pt-3 sm:pt-4 pb-8 sm:px-4 max-w-xl w-full mx-auto lg:col-span-5 lg:p-0 lg:max-w-none lg:mx-0'
+            : 'relative z-10 -mt-5 flex-1 min-w-0 rounded-t-3xl bg-[#EEF3F2] px-3 pt-3 sm:pt-4 pb-8 sm:px-4 lg:col-span-5 lg:mt-0 lg:rounded-none lg:bg-transparent lg:shadow-none lg:p-0'
         }
       >
         <h1 className="sr-only">{t.findClinic}</h1>
@@ -301,7 +301,7 @@ export default function SearchMapTab({
 
         {inJoinView && selectedClinic ? (
           /* ── Screen 2: Join Live Clinic Queue ──────────────────────── */
-          <div className="space-y-4 animate-page lg:bg-transparent">
+          <div className="space-y-3 sm:space-y-4 animate-page lg:bg-transparent">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setInJoinView(false)}
@@ -351,7 +351,7 @@ export default function SearchMapTab({
                     role="radio"
                     aria-checked={active}
                     onClick={() => setSelectedDoctorId(doc.id)}
-                    className={`w-full text-left bg-white rounded-2xl border-2 p-3.5 shadow-sm flex items-start gap-3 transition-all ${
+                    className={`w-full text-left bg-white rounded-2xl border-2 p-3 sm:p-3.5 shadow-sm flex items-start gap-3 transition-all ${
                       active ? 'border-[#0E8C7C] bg-teal-50/60' : 'border-slate-100 hover:border-teal-200'
                     }`}
                   >
