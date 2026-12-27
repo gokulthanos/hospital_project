@@ -159,7 +159,7 @@ export default function SearchMapTab({
       {/* ── Top half: live map with floating search + clinic card ─────── */}
       <section
         className={`relative overflow-hidden bg-slate-100 lg:col-span-7 lg:rounded-3xl lg:border lg:border-slate-100 lg:shadow-sm lg:sticky lg:top-[124px] lg:self-start lg:h-[calc(100dvh-150px)] lg:min-h-[480px] ${
-          inJoinView ? 'hidden lg:block' : selectedClinic ? 'h-[38dvh] min-h-[260px] sm:h-[44dvh] sm:min-h-[300px]' : 'h-[44dvh] min-h-[300px] sm:h-[52dvh] sm:min-h-[340px]'
+          inJoinView ? 'hidden lg:block' : selectedClinic ? 'h-[46dvh] min-h-[300px] sm:h-[48dvh] sm:min-h-[340px]' : 'h-[54dvh] min-h-[340px] sm:h-[54dvh] sm:min-h-[340px]'
         }`}
       >
         <ClinicMap
@@ -234,26 +234,26 @@ export default function SearchMapTab({
 
         {/* Selected-clinic card overlaid at the bottom of the map (Screen 1) */}
         {selectedClinic && !inJoinView && (
-          <div className="absolute bottom-3 left-3 right-3 z-[1000] bg-white rounded-2xl shadow-[0_8px_28px_rgba(15,23,42,0.18)] p-3.5 sm:p-4 animate-page">
+          <div className="absolute bottom-3 left-3 right-3 z-[1000] bg-white rounded-2xl shadow-[0_8px_28px_rgba(15,23,42,0.18)] p-3 sm:p-3.5 animate-page">
             <div className="flex items-start justify-between gap-3">
-              <div className="font-extrabold text-[15px] text-slate-900 break-words min-w-0">
+              <div className="font-extrabold text-sm text-slate-900 break-words min-w-0">
                 {lang === 'ta' ? selectedClinic.nameTa : selectedClinic.name}
                 <span className="font-semibold text-slate-500">
                   {' '}— {lang === 'ta' ? selectedClinic.doctors?.[0]?.specialtyTa : selectedClinic.doctors?.[0]?.specialty}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 text-[13px] font-extrabold px-2 py-0.5 rounded-lg shrink-0 border border-amber-100">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 text-[11px] font-extrabold px-2 py-0.5 rounded-lg shrink-0 border border-amber-100">
+                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                 {selectedClinic.rating}
               </span>
             </div>
-            <p className="text-[13px] text-slate-600 mt-1">
+            <p className="text-[11px] text-slate-600 mt-0.5">
               {selectedClinic.distanceKm} km away · {selectedClinic.travelMins} min · {selectedClinic.area}
             </p>
-            <p className="text-[13px] text-slate-600 mt-0.5 break-words">
+            <p className="text-[11px] text-slate-600 mt-0.5 break-words">
               Available Doctors: {selectedClinic.doctors.map((d) => d.name.replace('Dr. ', 'Dr. ')).join(', ')}
             </p>
-            <p className="text-[13px] text-slate-700 mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <p className="text-[11px] text-slate-700 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <Clock className="w-4 h-4 text-[#0E8C7C] shrink-0" />
               <span>
                 Queue: {(selectedClinic.doctors || []).reduce((n, d) => n + (d.queueCount || 0), 0)} {t.peopleWaiting || 'people waiting'} |{' '}
@@ -266,7 +266,7 @@ export default function SearchMapTab({
             </p>
             <button
               onClick={() => setInJoinView(true)}
-              className="mt-3 w-full min-h-[48px] bg-[#0E8C7C] hover:bg-[#0B6B5E] text-white font-extrabold text-sm tracking-wide px-4 py-3 rounded-xl shadow-sm transition-colors"
+              className="mt-2.5 w-full min-h-[42px] sm:min-h-[48px] bg-[#0E8C7C] hover:bg-[#0B6B5E] text-white font-extrabold text-xs sm:text-sm tracking-wide px-4 py-2.5 rounded-xl shadow-sm transition-colors"
             >
               {t.joinViewDetails || 'JOIN LIVE QUEUE / VIEW DETAILS'}
             </button>
@@ -310,22 +310,22 @@ export default function SearchMapTab({
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h2 className="text-lg font-extrabold text-slate-900">
+              <h2 className="text-[16px] font-extrabold text-slate-900">
                 {t.joinQueueTitle || 'Join Live Clinic Queue'}
               </h2>
             </div>
 
-            <div className="bg-white rounded-2xl border border-teal-100 shadow-sm px-4 py-3">
+            <div className="bg-white rounded-2xl border border-teal-100 shadow-sm px-3.5 py-2.5 sm:px-4 sm:py-3">
               <div className="flex items-start justify-between gap-3">
-                <div className="font-bold text-[15px] text-slate-900 break-words min-w-0">
+                <div className="font-bold text-sm text-slate-900 break-words min-w-0">
                   {lang === 'ta' ? selectedClinic.nameTa : selectedClinic.name} — Coimbatore
                 </div>
-                <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 text-[13px] font-extrabold px-2 py-0.5 rounded-lg shrink-0 border border-amber-100">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 text-[11px] font-extrabold px-2 py-0.5 rounded-lg shrink-0 border border-amber-100">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   {selectedClinic.rating}
                 </span>
               </div>
-              <p className="text-[13px] text-slate-500 flex items-start gap-1.5 mt-0.5">
+              <p className="text-[11px] text-slate-500 flex items-start gap-1.5 mt-0.5">
                 <MapPin className="w-4 h-4 text-[#0E8C7C] shrink-0 mt-0.5" />
                 <span className="break-words">{selectedClinic.address} · {selectedClinic.distanceKm} km · ~{selectedClinic.waitMins} min wait</span>
               </p>
@@ -333,7 +333,7 @@ export default function SearchMapTab({
                 href={selectedClinic.mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#0B6B5E] hover:underline"
+                className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0B6B5E] hover:underline"
               >
                 <Navigation className="w-4 h-4 shrink-0" />
                 {t.getDirections}
@@ -355,11 +355,11 @@ export default function SearchMapTab({
                       active ? 'border-[#0E8C7C] bg-teal-50/60' : 'border-slate-100 hover:border-teal-200'
                     }`}
                   >
-                    <span className="w-10 h-10 rounded-full bg-teal-50 text-[#0B6B5E] text-sm font-extrabold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-full bg-teal-50 text-[#0B6B5E] text-xs font-extrabold flex items-center justify-center shrink-0">
                       {clinicInitials(doc.name.replace(/^Dr\.\s*/, ''))}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block font-extrabold text-[15px] text-slate-900 break-words">
+                      <span className="block font-extrabold text-sm text-slate-900 break-words">
                         {doc.name}
                         {preselectDoctorId === doc.id && (
                           <span className="ml-2 inline-block align-middle text-[10px] font-bold bg-white text-[#0B6B5E] border border-teal-200 px-2 py-0.5 rounded-full">
@@ -367,10 +367,10 @@ export default function SearchMapTab({
                           </span>
                         )}
                       </span>
-                      <span className="block text-[13px] text-slate-500">
+                      <span className="block text-[11px] text-slate-500">
                         {lang === 'ta' ? doc.specialtyTa : doc.specialty} · {doc.exp} · Fee ₹{doc.fee}
                       </span>
-                      <span className="flex items-center gap-1.5 text-[13px] text-slate-600 mt-1 flex-wrap">
+                      <span className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5 flex-wrap">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${doc.status === 'On Time' ? 'bg-[#0E8C7C]' : 'bg-amber-500'}`} />
                         <span>
                           Wait ~{selectedClinic.waitMins} mins | {doc.queueCount} ahead | {doc.status}
@@ -390,7 +390,7 @@ export default function SearchMapTab({
             </div>
 
             <div>
-              <label htmlFor="reason-for-visit" className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label htmlFor="reason-for-visit" className="block text-[13px] font-bold text-slate-800 mb-1">
                 {t.reasonForVisit || 'Reason for Visit (Short note)'}
               </label>
               <textarea
@@ -399,14 +399,14 @@ export default function SearchMapTab({
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={t.reasonPlaceholder || 'e.g. Fever for 3 days, body ache, cough'}
                 rows={3}
-                className="w-full px-4 py-3 text-base bg-white text-slate-900 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0E8C7C] resize-y"
+                className="w-full px-3.5 py-2.5 text-base bg-white text-slate-900 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0E8C7C] resize-y"
               />
             </div>
 
             <button
               onClick={handleJoin}
               disabled={!selectedDoctor}
-              className="w-full min-h-[52px] bg-[#0E8C7C] hover:bg-[#0B6B5E] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm tracking-wide px-4 py-3.5 rounded-xl shadow-sm transition-colors"
+              className="w-full min-h-[46px] sm:min-h-[52px] bg-[#0E8C7C] hover:bg-[#0B6B5E] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-[13px] sm:text-sm tracking-wide px-4 py-2.5 rounded-xl shadow-sm transition-colors"
             >
               {t.joinWithEta || 'JOIN LIVE QUEUE (Token & ETA)'}
             </button>
@@ -434,27 +434,27 @@ export default function SearchMapTab({
                     >
                       <button
                         onClick={() => openClinicDetails(clinic.id)}
-                        className="flex flex-1 min-w-0 items-center gap-3 px-2 py-1.5 text-left min-h-[52px]"
+                        className="flex flex-1 min-w-0 items-center gap-2.5 px-2 py-1 text-left min-h-[48px]"
                         aria-pressed={active}
                       >
-                        <span className="w-10 h-10 rounded-full bg-teal-50 text-[#0B6B5E] flex items-center justify-center shrink-0">
-                          <Clock className="w-5 h-5" />
+                        <span className="w-8 h-8 rounded-full bg-teal-50 text-[#0B6B5E] flex items-center justify-center shrink-0">
+                          <Clock className="w-4 h-4" />
                         </span>
                         <span className="flex-1 min-w-0">
-                          <span className="font-extrabold text-[15px] text-slate-900 truncate block">
+                          <span className="font-extrabold text-[13px] text-slate-900 truncate block">
                             {lang === 'ta' ? clinic.nameTa : clinic.name}
                           </span>
-                          <span className="block text-[13px] text-slate-500 break-words mt-0.5">
+                          <span className="block text-[11px] text-slate-500 break-words mt-0.5">
                             {lang === 'ta' ? clinic.areaTa : clinic.area} · {clinic.distanceKm} km · ★ {clinic.rating}
                           </span>
-                          <span className="block text-[12px] text-slate-400 truncate">
+                          <span className="block text-[11px] text-slate-400 truncate">
                             {clinic.doctors.map((d) => d.name).join(', ')}
                           </span>
                         </span>
                       </button>
 
-                      <span className={`self-center text-center px-2.5 py-1.5 rounded-xl shrink-0 ${waitPillCls(clinic.waitMins)}`}>
-                        <span className="block text-sm font-extrabold leading-none">{clinic.waitMins}m</span>
+                      <span className={`self-center text-center px-2 py-1 rounded-xl shrink-0 ${waitPillCls(clinic.waitMins)}`}>
+                        <span className="block text-xs font-extrabold leading-none">{clinic.waitMins}m</span>
                         <span className="block text-[9px] font-bold uppercase mt-0.5">{t.minWait}</span>
                       </span>
 
@@ -462,7 +462,7 @@ export default function SearchMapTab({
                         onClick={() => toggleSaved(clinic.id)}
                         aria-pressed={saved}
                         aria-label={saved ? `Remove ${clinic.name} from saved` : `Save ${clinic.name}`}
-                        className="min-w-[44px] min-h-[52px] flex items-center justify-center rounded-full shrink-0"
+                        className="min-w-[44px] min-h-[48px] flex items-center justify-center rounded-full shrink-0"
                       >
                         <Heart
                           className={`w-5 h-5 transition-colors ${

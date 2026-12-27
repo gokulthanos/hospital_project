@@ -1068,7 +1068,7 @@ export const INITIAL_PATIENT_PROFILE = {
 
 export const PATIENT_TRANSLATIONS = {
   en: {
-    appName: 'Cauvery Care',
+    appName: 'Cauvery Clinic',
     tabSearch: 'Search / Map',
     tabQueue: 'My Queue',
     tabRx: 'Prescriptions',

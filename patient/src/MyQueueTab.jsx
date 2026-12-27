@@ -733,13 +733,13 @@ function PreviousTokens({ previous, clinics, t, lang, open, onToggle, onSelectVi
                 className="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-3.5 flex items-center justify-between gap-3 hover:border-[#0E8C7C] hover:bg-teal-50/40 transition-colors"
               >
                 <span className="min-w-0 block">
-                  <span className="font-bold text-[14px] text-slate-900 truncate block">
+                  <span className="font-bold text-[13px] text-slate-900 truncate block">
                     {clinicNameFor(q) ? `${clinicNameFor(q)} - Coimbatore` : q.doctorName || 'Clinic visit'}
                   </span>
-                  <span className="text-[12px] text-slate-500 truncate block">
+                  <span className="text-[11px] text-slate-500 truncate block">
                     {q.doctorName} · {q.completedAt || q.checkInTime || ''}
                   </span>
-                  <span className="text-[12px] text-slate-400 block">
+                  <span className="text-[11px] text-slate-400 block">
                     Token {q.token} · <span className="capitalize">{q.status}</span>
                   </span>
                 </span>
