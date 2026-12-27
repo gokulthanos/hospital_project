@@ -55,7 +55,7 @@ export default function ProfileTab({ t, onRebookClinic }) {
         className="w-full min-h-[48px] sm:min-h-[52px] flex items-center gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 text-left hover:bg-teal-50/50 rounded-t-2xl first:rounded-t-2xl last:rounded-b-2xl"
       >
         <Icon className="w-5 h-5 text-[#0B6B5E] shrink-0" />
-        <span className="flex-1 min-w-0 font-bold text-[14px] text-slate-800 break-words">{label}</span>
+        <span className="flex-1 min-w-0 font-semibold text-[13px] text-slate-800 break-words">{label}</span>
         <ChevronRight className={`w-5 h-5 text-slate-300 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
     );

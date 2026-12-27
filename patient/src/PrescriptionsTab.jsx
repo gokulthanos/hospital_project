@@ -42,7 +42,7 @@ export default function PrescriptionsTab({ t, onRebook }) {
 
   return (
     <div className="px-3 py-3 sm:p-6 space-y-4 sm:space-y-5 max-w-xl mx-auto min-w-0">
-      <h1 className="text-base sm:text-lg font-extrabold text-slate-900">{t.tabRx}</h1>
+      <h1 className="sr-only">{t.tabRx}</h1>
 
       {/* Active prescription — medicines list (Screen 4) */}
       {activeRx ? (
@@ -52,27 +52,27 @@ export default function PrescriptionsTab({ t, onRebook }) {
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B6B5E]">
                 {t.activeVisitCard || 'Active Visit'}
               </div>
-              <div className="text-[15px] font-extrabold text-slate-900 mt-0.5">{activeRx.doctorName}</div>
+              <div className="text-sm font-extrabold text-slate-900 mt-0.5">{activeRx.doctorName}</div>
               {clinicForRx(activeRx) && (
-                <div className="text-[13px] text-slate-500 truncate">
+                <div className="text-xs text-slate-500 truncate">
                   {clinicForRx(activeRx).name} - Coimbatore
                 </div>
               )}
               {activeRx.diagnosis && (
-                <div className="text-[13px] text-slate-600 mt-1 break-words">
+                <div className="text-xs text-slate-600 mt-1 break-words">
                   <strong>Diagnosis:</strong> {activeRx.diagnosis}
                 </div>
               )}
-              <div className="flex items-center gap-1.5 text-[12px] text-slate-400 mt-1">
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1">
                 <Calendar className="w-3.5 h-3.5" /> {activeRx.sentAt || ''}
               </div>
             </div>
-            <span className="font-mono text-sm font-extrabold bg-teal-50 border border-teal-100 text-[#0B6B5E] px-2.5 py-1 rounded-lg shrink-0">
+            <span className="font-mono text-xs font-extrabold bg-teal-50 border border-teal-100 text-[#0B6B5E] px-2 py-0.5 rounded-lg shrink-0">
               {activeRx.token}
             </span>
           </div>
 
-          <h2 className="text-[15px] font-extrabold text-slate-900 mt-5">
+          <h2 className="text-[15px] font-extrabold text-slate-900 mt-3.5">
             {t.prescribedMeds}
           </h2>
           {(activeRx.items || []).length === 0 ? (
@@ -83,8 +83,8 @@ export default function PrescriptionsTab({ t, onRebook }) {
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-slate-700 shrink-0" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block font-bold text-[14px] text-slate-900 break-words">{med.name}</span>
-                    <span className="block text-[12px] text-slate-500">
+                    <span className="block font-bold text-[13px] text-slate-900 break-words">{med.name}</span>
+                    <span className="block text-[11px] text-slate-500">
                       {medLine(med)}
                       {med.notes ? ` · ${med.notes}` : ''}
                     </span>
@@ -95,7 +95,7 @@ export default function PrescriptionsTab({ t, onRebook }) {
           )}
 
           {activeLabs.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-slate-100">
+            <div className="mt-3.5 pt-3 border-t border-slate-100">
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 {t.labStatus}
               </div>
@@ -106,8 +106,8 @@ export default function PrescriptionsTab({ t, onRebook }) {
                     className="flex flex-col gap-2 min-[560px]:flex-row min-[560px]:items-center min-[560px]:justify-between bg-[#F8FAFC] border border-slate-100 rounded-xl px-3.5 py-3"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-[14px] text-slate-900 break-words">{lab.testName}</div>
-                      <div className="text-[12px] text-slate-500 break-words">
+                      <div className="font-bold text-[13px] text-slate-900 break-words">{lab.testName}</div>
+                      <div className="text-[11px] text-slate-500 break-words">
                         {lab.category} · Ordered by {lab.orderedBy} at {lab.orderedAt} · ₹{lab.amount}
                       </div>
                     </div>
@@ -140,14 +140,14 @@ export default function PrescriptionsTab({ t, onRebook }) {
                 <div key={rx.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5">
                   <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between">
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-[14px] text-slate-900 break-words">
+                      <div className="font-bold text-[13px] text-slate-900 break-words">
                         {clinic ? `${clinic.name} - Coimbatore` : rx.doctorName}
                       </div>
-                      <div className="text-[12px] text-slate-500 break-words">
+                      <div className="text-[11px] text-slate-500 break-words">
                         {rx.doctorName}
                         {rx.diagnosis ? ` · ${rx.diagnosis}` : ''}
                       </div>
-                      <div className="text-[12px] text-slate-400 break-words">
+                      <div className="text-[11px] text-slate-400 break-words">
                         Token <span className="font-mono font-bold text-[#0B6B5E]">{rx.token}</span>
                         {rx.sentAt ? ` · ${rx.sentAt}` : ''} · {(rx.items || []).length} medicine(s)
                       </div>

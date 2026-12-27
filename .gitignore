@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-hospital/
 dist-patient/
+dist-super-admin/
 dist-ssr/
 *.local
 

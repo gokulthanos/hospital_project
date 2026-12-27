@@ -52,12 +52,9 @@ export default function LabReportsTab({ t }) {
 
   return (
     <div className="px-3 py-3 sm:p-6 space-y-4 sm:space-y-5 max-w-xl mx-auto min-w-0">
-      <div>
-        <h1 className="text-base sm:text-lg font-extrabold text-slate-900">{t.tabLabs}</h1>
-        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mt-0.5">
-          {t.labOrdersTitle} ({labOrders.length})
-        </div>
-      </div>
+      <h1 className="sr-only">
+        {t.tabLabs} ({labOrders.length})
+      </h1>
 
       {labOrders.length === 0 ? (
         <section className={`${cardCls} text-sm text-slate-400`}>No lab orders yet.</section>
@@ -72,22 +69,22 @@ export default function LabReportsTab({ t }) {
                 const expanded = !!expandedIds[report.id];
                 return (
                   <div key={report.id} className={cardCls}>
-                    <div className="flex flex-col gap-2 min-[420px]:flex-row min-[420px]:items-start min-[420px]:justify-between min-[420px]:gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-extrabold text-[15px] text-slate-900 break-words">{report.testName}</div>
-                        <div className="text-[12px] text-slate-500 break-words">
-                          {report.category} · {report.orderedBy} · {report.orderedAt} · Token {report.token}
-                        </div>
-                        {report.status === 'Ready' && (
-                          <div className="text-[12px] font-bold text-[#0B6B5E] mt-0.5 break-words">{t.collectFromLab}</div>
-                        )}
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-sm text-slate-900 break-words">{report.testName}</div>
+                      <div className="text-[11px] text-slate-500 break-words mt-0.5">
+                        {report.category} · {report.orderedBy} · {report.orderedAt} · Status:{' '}
+                        <span className={report.status === 'Ready' ? 'font-bold text-[#0B6B5E]' : 'font-bold text-[#D97706]'}>
+                          {report.status}
+                        </span>
                       </div>
-                      <span className="self-start shrink-0">{statusBadge(report)}</span>
+                      {report.status === 'Ready' && (
+                        <div className="text-[11px] font-bold text-[#0B6B5E] mt-0.5 break-words">{t.collectFromLab}</div>
+                      )}
                     </div>
                     <button
                       onClick={() => toggle(report.id)}
                       aria-expanded={expanded}
-                      className="mt-3 w-full min-h-[44px] inline-flex items-center justify-center gap-1 px-3 text-center rounded-xl border border-[#0E8C7C] text-[#0B6B5E] text-[13px] font-extrabold hover:bg-teal-50"
+                      className="mt-2.5 w-full min-h-[38px] sm:min-h-[44px] inline-flex items-center justify-center gap-1 px-3 text-center rounded-xl border border-[#0E8C7C] text-[#0B6B5E] text-xs sm:text-[13px] font-extrabold hover:bg-teal-50"
                     >
                       <span className="min-w-0 break-words">{expanded ? t.hideLabReport || 'Hide Lab Report' : t.viewLabReport || 'View Lab Report'}</span>
                       <ChevronRight className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
@@ -109,10 +106,10 @@ export default function LabReportsTab({ t }) {
                   const expanded = !!expandedIds[report.id];
                   return (
                     <div key={report.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-3.5">
-                      <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between">
+                      <div className="flex items-center justify-between gap-2.5">
                         <div className="min-w-0 flex-1">
-                          <div className="font-bold text-[14px] text-slate-900 break-words">{report.testName}</div>
-                          <div className="text-[12px] text-slate-500 break-words">
+                          <div className="font-bold text-[13px] text-slate-900 break-words">{report.testName}</div>
+                          <div className="text-[11px] text-slate-500 break-words">
                             {report.category} · {report.orderedBy} · {report.orderedAt} · ₹{report.amount}
                           </div>
                           <div className="mt-1">{statusBadge(report)}</div>
@@ -120,10 +117,10 @@ export default function LabReportsTab({ t }) {
                         <button
                           onClick={() => toggle(report.id)}
                           aria-expanded={expanded}
-                          className="w-full min-[480px]:w-auto shrink-0 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 text-center rounded-lg border border-[#0E8C7C] text-[#0B6B5E] text-[12px] font-extrabold hover:bg-teal-50"
+                          className="shrink-0 inline-flex items-center justify-center gap-0.5 min-h-[36px] px-2.5 text-center rounded-lg border border-[#0E8C7C] text-[#0B6B5E] text-[11px] font-extrabold hover:bg-teal-50"
                         >
                           <span className="min-w-0 break-words">{t.viewReport || 'View Report'}</span>
-                          <ChevronRight className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+                          <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
                         </button>
                       </div>
                       {expanded && details(report)}

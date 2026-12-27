@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CalendarCheck, RotateCw, BellRing, StickyNote } from 'lucide-react';
+import { CalendarCheck, RotateCw, StickyNote } from 'lucide-react';
 import { useClinic } from './ClinicContext';
 import { phoneDigits } from './phone';
 
@@ -71,12 +71,9 @@ export default function FollowUpReminder({ t, onRebook, title, showEmpty = false
   if (!reminders.length) {
     if (!showEmpty) return null;
     return (
-      <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-5" aria-live="polite">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
-          <BellRing className="w-4 h-4" />
-          {heading}
-        </div>
-        <p className="text-base text-slate-500 mt-2">{t.noUpcomingVisits || 'No upcoming follow-up visits.'}</p>
+      <section className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-3.5 sm:p-4" aria-live="polite">
+        <div className="text-[15px] font-extrabold text-slate-900">{heading}</div>
+        <p className="text-sm text-slate-500 mt-1.5">{t.noUpcomingVisits || 'No upcoming follow-up visits.'}</p>
       </section>
     );
   }
@@ -98,11 +95,8 @@ export default function FollowUpReminder({ t, onRebook, title, showEmpty = false
   };
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-5" aria-live="polite">
-      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
-        <BellRing className="w-4 h-4" />
-        {heading}
-      </div>
+    <section className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-3.5 sm:p-4" aria-live="polite">
+      <div className="text-[15px] font-extrabold text-slate-900">{heading}</div>
 
       <div className="divide-y divide-slate-100">
         {reminders.map(({ entry, clinic }) => {

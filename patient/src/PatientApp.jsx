@@ -167,7 +167,7 @@ export default function PatientApp({ standalone = false }) {
                   onClick={() => setActiveTab(tab.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`flex flex-col items-center justify-center gap-1 min-h-[56px] min-w-0 py-1.5 px-0.5 rounded-xl transition-all ${
-                    active ? 'text-[#0F766E] bg-teal-50' : 'text-slate-500 hover:text-[#0F766E]'
+                    active ? 'text-[#0F766E]' : 'text-slate-500 hover:text-[#0F766E]'
                   }`}
                 >
                   <div className="relative">

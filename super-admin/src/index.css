@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body {
+    font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    background-color: #F8FAFC;
+    color: #0f172a;
+    font-size: 15px;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  #root { min-height: 100dvh; overflow-x: clip; }
+  input, select, textarea { font-size: 14px; max-width: 100%; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+html { scroll-behavior: smooth; }
+::selection { background: #99f6e4; color: #134e4a; }
+:focus-visible { outline: 2px solid #0F766E; outline-offset: 2px; }
+button { cursor: pointer; }
+
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.animate-page { animation: pageIn 0.35s ease-out both; }
+.animate-toast { animation: toastIn 0.25s ease-out both; }
+.animate-modal { animation: modalIn 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-page, .animate-toast, .animate-modal { animation: none; }
+  html { scroll-behavior: auto; }
+}
